@@ -22,7 +22,10 @@ class Post(models.Model):
     body = models.TextField(
         blank=True,
         null=True,
-        help_text="Rich text editor for post content",
+        help_text=(
+            "Use Style > Python code for code blocks. Inline math: \\(x^2\\); "
+            "display math: \\[x^2\\] or $$x^2$$. Math renders on the article page."
+        ),
     )
     publish = models.DateTimeField(default=timezone.now)
     created = models.DateTimeField(auto_now_add=True)

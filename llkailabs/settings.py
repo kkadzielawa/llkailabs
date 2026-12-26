@@ -234,6 +234,24 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "hello@llkailabs.com")
 CONTACT_FORM_RECIPIENTS = env_list("CONTACT_FORM_RECIPIENTS", [DEFAULT_FROM_EMAIL])
 
 SUMMERNOTE_CONFIG = {
+    "summernote": {
+        "styleTags": [
+            "p",
+            "blockquote",
+            {
+                "title": "Python code",
+                "tag": "pre",
+                "className": "language-python",
+                "value": "pre",
+            },
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6",
+        ],
+    },
     "attachment_require_authentication": True,
     "test_func_upload_view": staff_upload_allowed,
 }
