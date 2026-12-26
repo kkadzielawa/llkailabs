@@ -4,10 +4,17 @@ from . import views
 app_name = 'blog'
 
 urlpatterns = [
-        # post views
-        path('', views.post_list, name='post_list'),
-        path('<int:year>/<int:month>/<int:day>/<slug:post>/', views.post_detail, name='post_detail'),
-        path('<int:post_id>/comment/', views.post_comment, name='post_comment'),
-
-    ]
+    path("", views.post_list, name="post_list"),
+    path(
+        "series/<slug:slug>/",
+        views.learning_series_detail,
+        name="learning_series_detail",
+    ),
+    path(
+        "<int:year>/<int:month>/<int:day>/<slug:post>/",
+        views.post_detail,
+        name="post_detail",
+    ),
+    path("<int:post_id>/comment/", views.post_comment, name="post_comment"),
+]
 

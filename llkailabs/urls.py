@@ -20,9 +20,19 @@ from django.conf.urls.static import static
 from django.views.generic import TemplateView
 
 from django.contrib.sitemaps.views import sitemap
-from blog.sitemaps import PostSitemap, CourseSitemap, StaticSitemap
+from blog.sitemaps import (
+    CourseSitemap,
+    LearningSeriesSitemap,
+    PostSitemap,
+    StaticSitemap,
+)
 
-sitemaps = {"posts": PostSitemap, "courses": CourseSitemap, "static": StaticSitemap}
+sitemaps = {
+    "posts": PostSitemap,
+    "learning_series": LearningSeriesSitemap,
+    "courses": CourseSitemap,
+    "static": StaticSitemap,
+}
 
 urlpatterns = [
     path("", include("pages.urls", namespace="pages")),

@@ -17,6 +17,28 @@
         <h1>AI Research and Implementation Ideas</h1>
       </div>
 
+      {% if learning_series %}
+        <section class="stack-lg" aria-labelledby="learning-series-heading">
+          <div class="page-intro">
+            <p class="eyebrow">Guided learning</p>
+            <h2 id="learning-series-heading">Learning series</h2>
+            <p>Follow a connected set of articles from the foundations through implementation.</p>
+          </div>
+          <div class="card-grid">
+            {% for series in learning_series %}
+              <article class="signal-card">
+                <p class="meta-chip">{{ series.published_lessons|length }} lesson{{ series.published_lessons|length|pluralize }}</p>
+                <h3><a href="{{ series.get_absolute_url }}">{{ series.title }}</a></h3>
+                {% if series.description %}
+                  <div class="card-copy">{{ series.description|striptags|truncatewords:35|linebreaks }}</div>
+                {% endif %}
+                <a href="{{ series.get_absolute_url }}" class="text-link">View series</a>
+              </article>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
       <div class="stack-lg">
         {% for post in posts %}
           <article class="signal-card signal-card-blog">

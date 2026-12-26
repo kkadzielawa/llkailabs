@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django_summernote.admin import SummernoteModelAdmin
 
-from .models import Comment, Post
+from .models import Comment, LearningSeries, LearningSeriesLesson, Post
 
 
 @admin.action(description="Approve selected comments")
@@ -24,6 +24,23 @@ class PostAdmin(SummernoteModelAdmin):
     date_hierarchy = "publish"
     ordering = ["status", "-publish"]
     summernote_fields = ("body",)
+
+
+class LearningSeriesLessonInline(admin.TabularInline):
+    model = LearningSeriesLesson
+    extra = 0
+    fields = ["position", "lesson_title", "post"]
+    ordering = ["position"]
+    autocomplete_fields = ["post"]
+
+
+@admin.register(LearningSeries)
+class LearningSeriesAdmin(admin.ModelAdmin):
+    list_display = ["title", "slug", "status", "updated"]
+    list_filter = ["status", "updated"]
+    search_fields = ["title", "description"]
+    prepopulated_fields = {"slug": ("title",)}
+    inlines = [LearningSeriesLessonInline]
 
 
 @admin.register(Comment)

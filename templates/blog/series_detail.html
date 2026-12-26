@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}{{ series.title }} | LLK AI Labs Learning Series{% endblock %}
+{% block meta_description %}{{ series.description|striptags|truncatewords:30 }}{% endblock %}
+{% block og_title %}{{ series.title }} | LLK AI Labs{% endblock %}
+{% block og_description %}{{ series.description|striptags|truncatewords:25 }}{% endblock %}
+{% block twitter_title %}{{ series.title }} | LLK AI Labs{% endblock %}
+{% block twitter_description %}{{ series.description|striptags|truncatewords:25 }}{% endblock %}
+
+{% block content %}
+  <section class="page-section">
+    <div class="container article-shell article-shell-wide">
+      <a href="{% url 'blog:post_list' %}" class="button-secondary article-back-link">Back to Blog</a>
+
+      <header class="page-intro">
+        <p class="eyebrow">Learning series · {{ series.published_lessons|length }} lesson{{ series.published_lessons|length|pluralize }}</p>
+        <h1>{{ series.title }}</h1>
+        {% if series.description %}
+          <div class="card-copy">{{ series.description|linebreaks }}</div>
+        {% endif %}
+      </header>
+
+      <div class="stack-lg" aria-label="Lessons">
+        {% for lesson in series.published_lessons %}
+          <article class="signal-card signal-card-blog">
+            <div class="signal-card-header">
+              <span class="meta-rail">{{ lesson.post.publish|date:"M d, Y" }}</span>
+            </div>
+            <h2>{{ lesson.lesson_title }}</h2>
+            <p><a href="{{ lesson.post.get_absolute_url }}">{{ lesson.post.title }}</a></p>
+            {% if lesson.post.body %}
+              <div class="card-copy">
+                {{ lesson.post.body|striptags|truncatewords:35|linebreaks }}
+              </div>
+            {% endif %}
+            <a href="{{ lesson.post.get_absolute_url }}" class="text-link">Read lesson</a>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endblock %}
