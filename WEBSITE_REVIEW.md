@@ -51,6 +51,14 @@
   still need visual verification at 320px, 768px, and desktop widths. No live
   SMTP delivery, production deployment, or production database changes were made.
 
+## Dependency audit update — December 26, 2026
+
+- Updated Django to 5.2.20, SoupSieve to 4.0.0, and sqlparse to 0.6.1 for the
+  vulnerabilities found by the latest CI audit.
+- The latest published Pillow release is still affected by CVE-2026-137940, and
+  no fixed PyPI release is available yet. CI ignores only that advisory for now;
+  remove the exception when Pillow publishes its fix.
+
 ## Domain email protection still to configure
 
 Public DNS queries through Google's resolver on November 8 returned no TXT
