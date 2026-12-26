@@ -57,7 +57,9 @@ jobs:
       - name: Audit dependencies
         run: |
           pip install pip-audit
-          pip-audit -r requirements.txt --progress-spinner off
+          # Pillow 13.0.0 is the latest PyPI release; the upstream CVE fix is not released yet.
+          # Remove this single-CVE ignore once a fixed Pillow release is available.
+          pip-audit -r requirements.txt --progress-spinner off --ignore-vuln CVE-2026-137940
 
       - name: Apply migrations
         run: python manage.py migrate --noinput
