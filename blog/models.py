@@ -23,8 +23,8 @@ class Post(models.Model):
         blank=True,
         null=True,
         help_text=(
-            "Use Style > Python code for code blocks. Inline math: \\(x^2\\); "
-            "display math: \\[x^2\\] or $$x^2$$. Math renders on the article page."
+            "Use Style > Python code for code blocks. Inline math: \\(x^2\\) or $x^2$; "
+            "display math: \\[x^2\\] or $$x^2$$. Escape literal dollars as \\$."
         ),
     )
     publish = models.DateTimeField(default=timezone.now)
