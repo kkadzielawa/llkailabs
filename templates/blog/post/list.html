@@ -41,7 +41,17 @@
 
       <div class="stack-lg">
         {% for post in posts %}
-          <article class="signal-card signal-card-blog">
+          <article class="signal-card signal-card-blog{% if post.published_series_lessons %} signal-card-series-child{% endif %}">
+            {% if post.published_series_lessons %}
+              <div class="series-post-context" role="group" aria-label="Part of a learning series">
+                {% for lesson in post.published_series_lessons %}
+                  <p>
+                    <span class="series-post-context-label">Part of</span>
+                    <a href="{{ lesson.series.get_absolute_url }}">{{ lesson.series.title }}</a>
+                  </p>
+                {% endfor %}
+              </div>
+            {% endif %}
             <div class="signal-card-header">
               <span class="meta-chip">{{ post.publish|date:"M d, Y" }}</span>
               <span class="meta-rail">By {{ post.author_display_name }}</span>

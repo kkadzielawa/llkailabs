@@ -13,12 +13,19 @@ from .models import LearningSeries, LearningSeriesLesson, Post
 
 def published_series_lessons():
     return LearningSeriesLesson.objects.filter(
-        post__status=Post.Status.PUBLISHED
+        post__status=Post.Status.PUBLISHED,
+        series__status=LearningSeries.Status.PUBLISHED,
     ).select_related("post", "post__author", "series")
 
 
 def post_list(request):
-    post_queryset = Post.published.select_related("author")
+    post_queryset = Post.published.select_related("author").prefetch_related(
+        Prefetch(
+            "series_lessons",
+            queryset=published_series_lessons(),
+            to_attr="published_series_lessons",
+        )
+    )
     paginator = Paginator(post_queryset, 2)
     page_number = request.GET.get("page", 1)
     posts = paginator.get_page(page_number)
