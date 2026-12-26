@@ -1,4 +1,4 @@
-# LLK Analytics implementation handoff
+# LLK AI Labs implementation handoff
 
 ## Goal and guardrails
 
@@ -22,7 +22,7 @@ Do not add payment processing in this work. The existing cart remains a session 
 
 ## Phase 0 — preflight and data safety
 
-1. Create a feature branch and take a tested PostgreSQL backup of any live LLK Analytics database before applying migrations.
+1. Create a feature branch and take a tested PostgreSQL backup of the live LLK AI Labs database before applying migrations.
 2. Inspect the live schema and row counts for `blog_post`, `blog_comment`, `courses_category`, and `courses_course`.
 3. Determine whether the live blog tables exactly match Django's first generated migration.
    - If this is a new database, apply migrations normally.
@@ -39,7 +39,7 @@ Do not add payment processing in this work. The existing cart remains a session 
    - `gunicorn`
    - `psycopg[binary]` (replace `psycopg2-binary`)
    - retain `whitenoise`, `Pillow`, `django-summernote`, and `django-honeypot`
-2. Refactor `llkanalytics/settings.py` to use helper functions equivalent to LLKMusic's `env_bool` and `env_list`.
+2. Refactor `llkailabs/settings.py` to use helper functions equivalent to LLKMusic's `env_bool` and `env_list`.
 3. Configure the database exclusively from `DATABASE_URL` in deployed environments, with connection reuse and health checks. A local SQLite fallback is acceptable only for an explicitly documented no-Docker developer workflow; Docker and CI must use PostgreSQL.
 4. Move these values to environment variables: `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SITE_URL`, `MEDIA_ROOT`, cookie/HTTPS settings, database URL, and all email settings.
 5. Add WhiteNoise immediately after `SecurityMiddleware`; set `STATIC_ROOT = BASE_DIR / 'staticfiles'`; retain `STATICFILES_DIRS = [BASE_DIR / 'static']`; use compressed WhiteNoise storage in production.
@@ -106,7 +106,7 @@ Keep `/contact/` as a standalone page. Mirror LLKMusic's delivery behavior rathe
 Adopt a restrained **"Analyst's Neural Console"** theme. It should read as trustworthy data work, not a generic sci-fi dashboard.
 
 1. Move the scattered inline styling from base, home, blog, courses, and contact templates into semantic classes in `static/css/style.css`; keep the current DOM content and routes. Introduce design tokens for ink/navy surfaces, off-white content, cyan as the primary signal, violet as the secondary signal, and a high-contrast success color.
-2. Upgrade the shared shell: subtle dark gradient/nav, thin cyan active-link indicator, a small `LLK // ANALYTICS` wordmark treatment, consistent max-width container, and a cleaner responsive mobile menu. Make the existing search form either functional or remove it; do not leave a non-submitting fake control.
+2. Upgrade the shared shell: subtle dark gradient/nav, thin cyan active-link indicator, a small `LLK // AI LABS` wordmark treatment, consistent max-width container, and a cleaner responsive mobile menu. Make the existing search form either functional or remove it; do not leave a non-submitting fake control.
 3. Add an unobtrusive hero background to the home page using CSS/SVG only: a low-opacity dot matrix/data-grid and a few linked-node lines behind the existing photo and introduction. It must be decorative (`aria-hidden`), static by default, and have no impact on readability.
 4. Restyle blog rows and course cards as "signal cards": dark/cyan metadata chip, elevated hover/focus state, readable excerpts, consistent image aspect ratio, and a visible keyboard focus ring. Do not require new images; retain current fallback images.
 5. Give article/course detail pages a compact metadata rail and a code/data-friendly typography treatment (comfortable line length, polished `pre`/table styles, MathJax-compatible content). Do not change article bodies or course descriptions.
@@ -121,7 +121,7 @@ Copy the deployment architecture, replacing project/domain names only:
 2. Add `entrypoint.sh` to run `migrate --noinput` and `collectstatic --noinput` before Gunicorn.
 3. Add `docker-compose.yml` for local development: `web` plus PostgreSQL 16, database healthcheck, source bind mount, and named volumes for PostgreSQL and media.
 4. Add `docker-compose.prod.yml`: Gunicorn web service, PostgreSQL, Caddy reverse proxy with ports 80/443, named persistent media/PostgreSQL/Caddy volumes, and no exposed database port.
-5. Add a project-specific `Caddyfile` serving `/static/*` from the collected static volume/location and `/media/*` from the persistent media volume, proxying remaining requests to `web:8000`, and managing TLS for `llkanalytics.com`/`www.llkanalytics.com` as appropriate.
+5. Add a project-specific `Caddyfile` serving `/static/*` from the collected static volume/location and `/media/*` from the persistent media volume, proxying remaining requests to `web:8000`, managing TLS for `llkailabs.com`/`www.llkailabs.com`, and redirecting the old `llkanalytics.com` hostnames.
 6. Add `.env.example` documenting every required variable, especially `DATABASE_URL` (or compose-derived equivalent), PostgreSQL credentials, domain hosts/origins, SMTP credentials, and security settings.
 7. Add `scripts/deploy-production.sh`, modeled on LLKMusic: validate `.env`, verify a clean deploy checkout, fetch the configured deploy branch, build/restart Compose services, show status, and prune build cache. Do not include secrets in this script.
 8. Add `.github/workflows/deploy.yml` with:

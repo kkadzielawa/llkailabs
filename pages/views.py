@@ -55,7 +55,7 @@ def contact(request):
 
         cleaned_data = form.cleaned_data
         service = cleaned_data.get("service") or "General inquiry"
-        subject = f"LLK Analytics contact: {cleaned_data['name']} ({service})"
+        subject = f"LLK AI Labs contact: {cleaned_data['name']} ({service})"
         message = (
             f"Name: {cleaned_data['name']}\n"
             f"Email: {cleaned_data['email']}\n"

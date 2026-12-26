@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}{{ post.title }} | LLK Analytics Blog{% endblock %}
+{% block title %}{{ post.title }} | LLK AI Labs Blog{% endblock %}
 {% block meta_description %}{{ post.body|truncatewords:30|striptags }}{% endblock %}
 {% block meta_keywords %}analytics, data science, sql, python{% endblock %}
 {% block og_title %}{{ post.title }}{% endblock %}
@@ -25,7 +25,7 @@
       },
       "publisher": {
         "@type": "Organization",
-        "name": "LLK Analytics",
+        "name": "LLK AI Labs",
         "logo": {
           "@type": "ImageObject",
           "url": "{{ site_url }}{% static 'img/logo.jpeg' %}"

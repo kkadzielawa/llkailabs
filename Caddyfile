@@ -2,11 +2,15 @@
     email {$ACME_EMAIL}
 }
 
-www.{$SITE_DOMAIN:llkanalytics.com} {
-    redir https://{$SITE_DOMAIN:llkanalytics.com}{uri} permanent
+llkanalytics.com, www.llkanalytics.com {
+    redir https://llkailabs.com{uri} permanent
 }
 
-{$SITE_DOMAIN:llkanalytics.com} {
+www.{$SITE_DOMAIN:llkailabs.com} {
+    redir https://{$SITE_DOMAIN:llkailabs.com}{uri} permanent
+}
+
+{$SITE_DOMAIN:llkailabs.com} {
     encode zstd gzip
 
     handle /static/* {
