@@ -65,6 +65,64 @@ class Post(models.Model):
         )
 
 
+class LearningSeries(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "DF", "Draft"
+        PUBLISHED = "PB", "Published"
+
+    title = models.CharField(max_length=250)
+    slug = models.SlugField(max_length=250, unique=True)
+    description = models.TextField(blank=True)
+    status = models.CharField(
+        max_length=2,
+        choices=Status.choices,
+        default=Status.DRAFT,
+    )
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["title"]
+
+    def __str__(self):
+        return self.title
+
+    def get_absolute_url(self):
+        return reverse("blog:learning_series_detail", args=[self.slug])
+
+
+class LearningSeriesLesson(models.Model):
+    series = models.ForeignKey(
+        LearningSeries,
+        on_delete=models.CASCADE,
+        related_name="lessons",
+    )
+    post = models.ForeignKey(
+        Post,
+        on_delete=models.CASCADE,
+        related_name="series_lessons",
+    )
+    lesson_title = models.CharField(
+        max_length=250,
+        help_text="Display heading for this lesson, such as 'Lesson 1: Dissecting an LLM'.",
+    )
+    position = models.PositiveSmallIntegerField(
+        help_text="Display order within the series; start with 1 for the first lesson.",
+    )
+
+    class Meta:
+        ordering = ["position", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["series", "post"],
+                name="blog_series_unique_lesson_post",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.series}: {self.lesson_title}"
+
+
 class Comment(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="comments")
     name = models.CharField(max_length=80)

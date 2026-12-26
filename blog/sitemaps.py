@@ -1,6 +1,6 @@
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
-from .models import Post
+from .models import LearningSeries, Post
 from courses.models import Course
 
 
@@ -11,6 +11,21 @@ class PostSitemap(Sitemap):
 
     def items(self):
         return Post.published.all()
+
+    def lastmod(self, obj):
+        return obj.updated
+
+
+class LearningSeriesSitemap(Sitemap):
+    changefreq = "weekly"
+    priority = 0.8
+    protocol = "https"
+
+    def items(self):
+        return LearningSeries.objects.filter(
+            status=LearningSeries.Status.PUBLISHED,
+            lessons__post__status=Post.Status.PUBLISHED,
+        ).distinct()
 
     def lastmod(self, obj):
         return obj.updated

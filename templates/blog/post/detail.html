@@ -63,6 +63,19 @@
           </aside>
         </header>
 
+        {% if series_lessons %}
+          <aside class="signal-card" aria-label="Learning series">
+            <p class="eyebrow">Part of a learning series</p>
+            {% for lesson in series_lessons %}
+              <p>
+                <a href="{{ lesson.series.get_absolute_url }}">{{ lesson.series.title }}</a>
+                <span aria-hidden="true">·</span>
+                {{ lesson.lesson_title }}
+              </p>
+            {% endfor %}
+          </aside>
+        {% endif %}
+
         <div class="rich-copy">
           {{ post.body|safe|linebreaks }}
         </div>

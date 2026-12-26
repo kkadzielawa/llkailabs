@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from django.views.decorators.cache import never_cache
@@ -7,7 +8,13 @@ from django.views.decorators.cache import never_cache
 from pages.antispam import client_ip, private_key, reserve_token, submission_limit
 
 from .forms import CommentForm
-from .models import Comment, Post
+from .models import LearningSeries, LearningSeriesLesson, Post
+
+
+def published_series_lessons():
+    return LearningSeriesLesson.objects.filter(
+        post__status=Post.Status.PUBLISHED
+    ).select_related("post", "post__author", "series")
 
 
 def post_list(request):
@@ -15,7 +22,44 @@ def post_list(request):
     paginator = Paginator(post_queryset, 2)
     page_number = request.GET.get("page", 1)
     posts = paginator.get_page(page_number)
-    return render(request, "blog/post/list.html", {"posts": posts})
+    series = (
+        LearningSeries.objects.filter(
+            status=LearningSeries.Status.PUBLISHED,
+            lessons__post__status=Post.Status.PUBLISHED,
+        )
+        .distinct()
+        .prefetch_related(
+            Prefetch(
+                "lessons",
+                queryset=published_series_lessons(),
+                to_attr="published_lessons",
+            )
+        )
+    )
+    return render(
+        request,
+        "blog/post/list.html",
+        {"posts": posts, "learning_series": series},
+    )
+
+
+def learning_series_detail(request, slug):
+    series = get_object_or_404(
+        LearningSeries.objects.filter(
+            status=LearningSeries.Status.PUBLISHED,
+            lessons__post__status=Post.Status.PUBLISHED,
+        )
+        .distinct()
+        .prefetch_related(
+            Prefetch(
+                "lessons",
+                queryset=published_series_lessons(),
+                to_attr="published_lessons",
+            )
+        ),
+        slug=slug,
+    )
+    return render(request, "blog/series_detail.html", {"series": series})
 
 
 @never_cache
@@ -29,10 +73,22 @@ def post_detail(request, year, month, day, post):
     )
     comments = post_obj.comments.filter(active=True)
     form = CommentForm()
+    series_lessons = (
+        post_obj.series_lessons.filter(
+            series__status=LearningSeries.Status.PUBLISHED,
+        )
+        .select_related("series")
+        .order_by("series__title", "position")
+    )
     return render(
         request,
         "blog/post/detail.html",
-        {"post": post_obj, "comments": comments, "form": form},
+        {
+            "post": post_obj,
+            "comments": comments,
+            "form": form,
+            "series_lessons": series_lessons,
+        },
     )
 
 
@@ -76,6 +132,13 @@ def post_comment(request, post_id):
             messages.success(request, "Your comment has been submitted for review.")
             return redirect(f"{post_obj.get_absolute_url()}#comments")
     comments = post_obj.comments.filter(active=True)
+    series_lessons = (
+        post_obj.series_lessons.filter(
+            series__status=LearningSeries.Status.PUBLISHED,
+        )
+        .select_related("series")
+        .order_by("series__title", "position")
+    )
     response = render(
         request,
         "blog/post/detail.html",
@@ -83,6 +146,7 @@ def post_comment(request, post_id):
             "post": post_obj,
             "form": form,
             "comments": comments,
+            "series_lessons": series_lessons,
         },
         status=status,
     )
