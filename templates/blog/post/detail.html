@@ -48,6 +48,10 @@
         displayMath: [["\\[", "\\]"], ["$$", "$$"]],
         processEscapes: true
       },
+      options: {
+        // Summernote can wrap formulas in inline <code>; keep code inside <pre> protected.
+        skipHtmlTags: { "[-]": ["code"] }
+      },
       startup: { typeset: false }
     };
   </script>
