@@ -11,7 +11,7 @@ from django.urls import reverse
 @override_settings(
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     CONTACT_FORM_RECIPIENTS=["owner@example.com", "team@example.com"],
-    DEFAULT_FROM_EMAIL="hello@llkanalytics.com",
+    DEFAULT_FROM_EMAIL="hello@llkailabs.com",
     SECURE_SSL_REDIRECT=False,
     CONTACT_FORM_MIN_SECONDS=0,
 )
@@ -23,7 +23,7 @@ class ContactViewTests(TestCase):
         response = self.client.get(reverse("pages:home"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "AI Engineering and Classical Machine Learning")
-        self.assertContains(response, "LLKAnalytics")
+        self.assertContains(response, "LLK AI Labs")
         self.assertContains(response, '<link rel="canonical" href="http://localhost:8000/">')
         self.assertContains(response, '"@type": "WebSite"')
 
@@ -35,7 +35,7 @@ class ContactViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Shoot me a message")
         self.assertContains(response, "Messages go directly to Konrad Kadzielawa")
-        self.assertContains(response, "person behind LLKAnalytics")
+        self.assertContains(response, "person behind LLK AI Labs")
 
     def test_robots_txt_points_to_sitemap(self):
         response = self.client.get(reverse("pages:robots_txt"))

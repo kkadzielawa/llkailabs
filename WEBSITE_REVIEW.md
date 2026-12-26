@@ -55,11 +55,12 @@
 
 Public DNS queries through Google's resolver on November 8 returned no TXT
 answers at `llkanalytics.com` and NXDOMAIN for `_dmarc.llkanalytics.com`.
-No apex SPF record or DMARC record was found. DKIM cannot be inferred without
-the mail provider's selector. These records are managed at the DNS/mail provider,
-not by this Django application.
+Those findings describe the old domain at review time. The new
+`llkailabs.com` domain needs its own SPF, DKIM, and DMARC records before it
+sends mail; those records are managed at the DNS/mail provider, not by this
+Django application.
 
-1. Identify all services sending as `@llkanalytics.com`, including the website's
+1. Identify all services sending as `@llkailabs.com`, including the website's
    SMTP provider. Publish one SPF record authorizing those actual senders.
 2. Enable DKIM at each sender and publish the provider-issued DNS records.
 3. Start DMARC reporting with a monitored destination, confirm legitimate mail

@@ -32,8 +32,8 @@ jobs:
       SITE_URL: http://localhost:8000
       DATABASE_URL: postgresql://llkanalytics:llkanalytics@localhost:5432/llkanalytics
       EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
-      DEFAULT_FROM_EMAIL: hello@llkanalytics.com
-      CONTACT_FORM_RECIPIENTS: hello@llkanalytics.com
+      DEFAULT_FROM_EMAIL: hello@llkailabs.com
+      CONTACT_FORM_RECIPIENTS: hello@llkailabs.com
       USE_X_FORWARDED_PROTO: "False"
       SECURE_SSL_REDIRECT: "False"
       SESSION_COOKIE_SECURE: "False"
@@ -90,7 +90,7 @@ jobs:
       - name: Smoke check
         run: |
           for attempt in 1 2 3 4 5; do
-            curl --fail --silent --show-error "https://${{ secrets.SITE_DOMAIN }}/" && break
+            curl --fail --silent --show-error "https://llkailabs.com/" && break
             sleep 5
           done
-          curl --fail --silent --show-error "https://${{ secrets.SITE_DOMAIN }}/blog/"
+          curl --fail --silent --show-error "https://llkailabs.com/blog/"

@@ -76,9 +76,9 @@ def database_config_from_url(database_url):
     return config
 
 
-SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-llkanalytics-dev-key")
+SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-llkailabs-dev-key")
 DEBUG = env_bool("DEBUG", True)
-if not DEBUG and SECRET_KEY in {"django-insecure-llkanalytics-dev-key", "replace-me", ""}:
+if not DEBUG and SECRET_KEY in {"django-insecure-llkailabs-dev-key", "replace-me", ""}:
     raise ImproperlyConfigured("Set a unique SECRET_KEY before running in production.")
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", ["localhost", "127.0.0.1"])
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", [])
@@ -96,7 +96,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.sites",
     "django.contrib.sitemaps",
-    "llkanalytics.apps.SummernoteConfig",
+    "llkailabs.apps.SummernoteConfig",
     "blog.apps.BlogConfig",
     "courses.apps.CoursesConfig",
     "pages.apps.PagesConfig",
@@ -114,7 +114,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = "llkanalytics.urls"
+ROOT_URLCONF = "llkailabs.urls"
 
 TEMPLATES = [
     {
@@ -133,7 +133,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = "llkanalytics.wsgi.application"
+WSGI_APPLICATION = "llkailabs.wsgi.application"
 
 database_url = os.getenv("DATABASE_URL")
 if database_url:
@@ -153,14 +153,14 @@ if DEBUG or IS_TEST:
     CACHES = {
         "default": {
             "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-            "LOCATION": "llkanalytics-local",
+            "LOCATION": "llkailabs-local",
         }
     }
 else:
     CACHES = {
         "default": {
             "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
-            "LOCATION": os.getenv("CACHE_LOCATION", "/tmp/llkanalytics-cache"),
+            "LOCATION": os.getenv("CACHE_LOCATION", "/tmp/llkailabs-cache"),
         }
     }
 
@@ -230,7 +230,7 @@ EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", False)
 EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "10"))
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
-DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "hello@llkanalytics.com")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "hello@llkailabs.com")
 CONTACT_FORM_RECIPIENTS = env_list("CONTACT_FORM_RECIPIENTS", [DEFAULT_FROM_EMAIL])
 
 SUMMERNOTE_CONFIG = {
