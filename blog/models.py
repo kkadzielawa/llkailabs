@@ -83,6 +83,8 @@ class LearningSeries(models.Model):
 
     class Meta:
         ordering = ["title"]
+        verbose_name = "learning series"
+        verbose_name_plural = "learning series"
 
     def __str__(self):
         return self.title
