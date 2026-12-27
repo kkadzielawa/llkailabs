@@ -9,15 +9,22 @@ def course_list(request, category_slug=None):
     category = None
     categories = Category.objects.all()
     courses = Course.objects.filter(available=True).select_related("category")
+    schema_courses = courses.exclude(description="")
 
     if category_slug:
         category = get_object_or_404(Category, slug=category_slug)
         courses = courses.filter(category=category)
+        schema_courses = schema_courses.filter(category=category)
 
     return render(
         request,
         "courses/list.html",
-        {"category": category, "categories": categories, "courses": courses},
+        {
+            "category": category,
+            "categories": categories,
+            "courses": courses,
+            "schema_courses": schema_courses,
+        },
     )
 
 

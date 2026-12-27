@@ -1,11 +1,40 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}{% if category %}{{ category.name }} Courses | LLK AI Labs{% else %}AI Engineering and Machine Learning Courses | LLK AI Labs{% endif %}{% endblock %}
+{% block title %}{% if category %}{{ category.name }} Courses | LLK AI Labs{% else %}AI & Machine Learning Courses | LLK AI Labs{% endif %}{% endblock %}
 {% block meta_description %}{% if category %}Explore {{ category.name }} courses from LLK AI Labs for applied AI, machine learning, analytics, and data work.{% else %}Browse LLK AI Labs courses for AI engineering, applied AI, classical machine learning, SQL, Python, and analytics practice.{% endif %}{% endblock %}
 {% block meta_keywords %}AI engineering courses, machine learning courses, applied AI training, data science training, Python courses, SQL tutorials, analytics training{% endblock %}
 {% block og_title %}{% if category %}{{ category.name }} Courses{% else %}AI Engineering and Machine Learning Courses{% endif %} | LLK AI Labs{% endblock %}
 {% block og_description %}Courses for applied AI, AI engineering, classical machine learning, Python, SQL, and analytics practice.{% endblock %}
+{% block twitter_title %}{% if category %}{{ category.name }} Courses | LLK AI Labs{% else %}AI Engineering and Machine Learning Courses | LLK AI Labs{% endif %}{% endblock %}
+{% block twitter_description %}Courses for applied AI, AI engineering, classical machine learning, Python, SQL, and analytics practice.{% endblock %}
+
+{% block structured_data %}
+  {% if schema_courses|length >= 3 %}
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "itemListElement": [
+          {% for course in schema_courses %}
+            {
+              "@type": "ListItem",
+              "position": {{ forloop.counter }},
+              "url": "{{ site_url }}{{ course.get_absolute_url }}",
+              "item": {
+                "@type": "Course",
+                "url": "{{ site_url }}{{ course.get_absolute_url }}",
+                "name": "{{ course.name|escapejs }}",
+                "description": "{{ course.description|striptags|truncatechars:300|escapejs }}",
+                "provider": {"@type": "Organization", "name": "LLK AI Labs", "url": "{{ site_url }}"}
+              }
+            }{% if not forloop.last %},{% endif %}
+          {% endfor %}
+        ]
+      }
+    </script>
+  {% endif %}
+{% endblock %}
 
 {% block content %}
   <section class="page-section">

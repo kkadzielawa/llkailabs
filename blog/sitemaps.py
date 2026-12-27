@@ -1,7 +1,16 @@
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 from .models import LearningSeries, Post
-from courses.models import Course
+from courses.models import Category, Course
+
+
+class CategorySitemap(Sitemap):
+    changefreq = "monthly"
+    priority = 0.6
+    protocol = "https"
+
+    def items(self):
+        return Category.objects.filter(courses__available=True).distinct()
 
 
 class PostSitemap(Sitemap):

@@ -19,6 +19,14 @@ class Post(models.Model):
     author = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="blog_posts"
     )
+    seo_description = models.CharField(
+        max_length=320,
+        blank=True,
+        help_text=(
+            "Optional short, plain-text summary for search and social previews. "
+            "Aim for one clear sentence."
+        ),
+    )
     body = models.TextField(
         blank=True,
         null=True,

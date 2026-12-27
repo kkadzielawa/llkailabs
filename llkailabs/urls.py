@@ -21,6 +21,7 @@ from django.views.generic import TemplateView
 
 from django.contrib.sitemaps.views import sitemap
 from blog.sitemaps import (
+    CategorySitemap,
     CourseSitemap,
     LearningSeriesSitemap,
     PostSitemap,
@@ -28,6 +29,7 @@ from blog.sitemaps import (
 )
 
 sitemaps = {
+    "categories": CategorySitemap,
     "posts": PostSitemap,
     "learning_series": LearningSeriesSitemap,
     "courses": CourseSitemap,
