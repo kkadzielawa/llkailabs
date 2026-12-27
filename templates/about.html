@@ -1,36 +1,87 @@
 {% extends "base.html" %}
 
 {% block title %}About | LLK AI Labs{% endblock %}
-{% block meta_description %}About LLK AI Labs, an independent technical publication exploring AI engineering from first principles.{% endblock %}
+{% block meta_description %}About LLK AI Labs and its focus on AI engineering from first principles, mathematical foundations, implementation, and production architecture.{% endblock %}
 {% block og_title %}About LLK AI Labs{% endblock %}
-{% block og_description %}An independent technical publication for understanding, implementing, and scaling intelligent systems.{% endblock %}
+{% block og_description %}An independent technical publication connecting AI theory, practical implementations, and production engineering.{% endblock %}
 {% block twitter_title %}About LLK AI Labs{% endblock %}
-{% block twitter_description %}An independent technical publication for understanding, implementing, and scaling intelligent systems.{% endblock %}
+{% block twitter_description %}An independent technical publication connecting AI theory, practical implementations, and production engineering.{% endblock %}
 
 {% block content %}
-  <section class="page-section">
-    <div class="container article-shell">
+  <section class="page-section about-page">
+    <div class="container article-shell article-shell-wide">
       <nav class="breadcrumbs article-back-link" aria-label="Breadcrumb">
         <a href="{% url 'pages:home' %}">Home</a>
         <span aria-hidden="true">/</span>
         <span aria-current="page">About</span>
       </nav>
 
-      <article class="article-card">
-        <header class="page-intro">
-          <p class="eyebrow">About the publication</p>
-          <h1>Engineering from first principles</h1>
-        </header>
-        <div class="rich-copy">
-          <p>LLK AI Labs is an independent technical publication by Konrad Kadzielawa for AI and software engineers.</p>
-          <p>It covers the ideas and engineering decisions behind intelligent systems: the mathematics underneath, small working implementations, and the software and infrastructure needed to run them reliably.</p>
-          <p>Articles and learning paths favor explicit assumptions, reproducible examples, and clear trade-offs over shortcuts and black-box explanations.</p>
-        </div>
-        <nav class="publication-actions" aria-label="Explore LLK AI Labs">
-          <a class="publication-action publication-action-primary" href="{% url 'blog:post_list' %}">Explore articles</a>
-          <a class="publication-action" href="{% url 'pages:learning_paths' %}">Browse learning paths</a>
-        </nav>
-      </article>
+      <header class="about-intro">
+        <p class="eyebrow">Independent technical publication</p>
+        <h1>About LLK AI Labs</h1>
+        <p>AI Engineering from First Principles: understanding intelligent systems, implementing their core ideas, and studying the trade-offs involved in production.</p>
+      </header>
+
+      <div class="about-grid">
+        <section class="article-card about-panel" aria-labelledby="about-publication-title">
+          <p class="publication-kicker">01 / Publication</p>
+          <h2 id="about-publication-title">About LLK AI Labs</h2>
+          <p>LLK AI Labs is an independent technical publication for AI and software engineers. It connects mathematical theory with practical implementations and explores how intelligent systems are designed and operated.</p>
+          <p>The site documents experiments, engineering projects, and technical research through articles, learning paths, and public repositories.</p>
+        </section>
+
+        <section class="article-card about-panel" aria-labelledby="about-author-title">
+          <p class="publication-kicker">02 / Author</p>
+          <h2 id="about-author-title">About the author</h2>
+          <p class="about-author-name">{{ about_profile.name }}</p>
+          <p class="about-author-role">{{ about_profile.role }}</p>
+          <p>Academic background in {{ about_profile.academic_background }}.</p>
+        </section>
+
+        <section class="article-card about-panel" aria-labelledby="engineering-philosophy-title">
+          <p class="publication-kicker">03 / Approach</p>
+          <h2 id="engineering-philosophy-title">Engineering philosophy</h2>
+          <ul class="about-list">
+            <li>Start with the problem, assumptions, and mathematical model.</li>
+            <li>Build a small implementation that makes the system's behavior inspectable.</li>
+            <li>Use framework abstractions when their benefits justify their cost.</li>
+            <li>Make production trade-offs explicit, including reliability, latency, cost, and maintainability.</li>
+          </ul>
+        </section>
+
+        <section class="article-card about-panel" aria-labelledby="technical-interests-title">
+          <p class="publication-kicker">04 / Topics</p>
+          <h2 id="technical-interests-title">Areas of technical interest</h2>
+          <ul class="about-list">
+            <li>Mathematical foundations and the behavior of AI systems.</li>
+            <li>Practical model and software implementations.</li>
+            <li>Production AI architecture and engineering trade-offs.</li>
+            <li>Experiments, technical research, and project documentation.</li>
+          </ul>
+        </section>
+
+        <section class="article-card about-panel" aria-labelledby="technical-background-title">
+          <p class="publication-kicker">05 / Background</p>
+          <h2 id="technical-background-title">Professional and technical background</h2>
+          <p>{{ about_profile.name }} works as a {{ about_profile.role }}.</p>
+          <p>The academic background is in {{ about_profile.academic_background }}. LLK AI Labs uses this foundation to examine how theory carries through into working software and production systems.</p>
+        </section>
+
+        <section class="article-card about-panel" aria-labelledby="about-links-title">
+          <p class="publication-kicker">06 / Connect</p>
+          <h2 id="about-links-title">Links and contact</h2>
+          <p>Find public code and professional information, or use the contact form to get in touch.</p>
+          <ul class="about-profile-links">
+            {% if about_profile.github_url %}
+              <li><a href="{{ about_profile.github_url }}" rel="me">GitHub <span aria-hidden="true">↗</span></a></li>
+            {% endif %}
+            {% if about_profile.linkedin_url %}
+              <li><a href="{{ about_profile.linkedin_url }}" rel="me">LinkedIn <span aria-hidden="true">↗</span></a></li>
+            {% endif %}
+            <li><a href="{% url 'pages:contact' %}">Contact LLK AI Labs <span aria-hidden="true">→</span></a></li>
+          </ul>
+        </section>
+      </div>
     </div>
   </section>
 {% endblock %}

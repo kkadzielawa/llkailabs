@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block title %}{{ course.name }} | LLK AI Labs Courses{% endblock %}
-{% block meta_description %}{{ course.description|truncatewords:30|striptags }} Learn from Konrad Kadzielawa. Price: ${{ course.price }}.{% endblock %}
+{% block meta_description %}{{ course.description|truncatewords:30|striptags }} Learn from {{ about_profile.name }}. Price: ${{ course.price }}.{% endblock %}
 {% block meta_keywords %}{{ course.name }}, {{ course.category }}, online course, data science, python, analytics{% endblock %}
 {% block og_title %}{{ course.name }} | LLK AI Labs{% endblock %}
 {% block og_description %}{{ course.description|truncatewords:20|striptags }}{% endblock %}

@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="{% block meta_description %}LLK AI Labs by Konrad Kadzielawa publishes practical AI engineering, machine learning, analytics, courses, and consulting services.{% endblock %}">
     <meta name="keywords" content="{% block meta_keywords %}llkailabs, LLK AI Labs, Konrad Kadzielawa, AI engineering, applied AI, classical machine learning, sql, python, data science, analytics{% endblock %}">
-    <meta name="author" content="Konrad Kadzielawa">
+    <meta name="author" content="{{ about_profile.name }}">
     <meta name="robots" content="{% block robots_meta %}index, follow{% endblock %}">
     <meta property="og:site_name" content="LLK AI Labs">
     <meta property="og:locale" content="en_US">
@@ -29,7 +29,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-    <link href="{% static 'css/style.css' %}?v=20261226-4" rel="stylesheet">
+    <link href="{% static 'css/style.css' %}?v=20261226-5" rel="stylesheet">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -44,7 +44,8 @@
         "logo": "{{ site_url }}{% static 'img/logo.jpeg' %}",
         "description": "Independent technical articles, hands-on implementations, and architectural deep dives for AI and software engineers.",
         "sameAs": [
-          "https://www.linkedin.com/in/konradkadzielawa/",
+          {% if about_profile.github_url %}"{{ about_profile.github_url|escapejs }}",{% endif %}
+          {% if about_profile.linkedin_url %}"{{ about_profile.linkedin_url|escapejs }}",{% endif %}
           "https://www.youtube.com/channel/UChqPSa40XJxfD2NYq7H9Vsw",
           "https://twitter.com/kkadzielawa"
         ]
@@ -88,7 +89,9 @@
               </svg>
             </button>
           </form>
-          <a class="nav-github" href="https://github.com/kkadzielawa" aria-label="LLK AI Labs on GitHub">GitHub <span aria-hidden="true">↗</span></a>
+          {% if about_profile.github_url %}
+            <a class="nav-github" href="{{ about_profile.github_url }}" aria-label="LLK AI Labs on GitHub">GitHub <span aria-hidden="true">↗</span></a>
+          {% endif %}
         </nav>
       </div>
     </header>
@@ -116,7 +119,7 @@
           <a href="{% url 'courses:course_list' %}">Courses</a>
         </nav>
         <div class="footer-links">
-          <a href="https://www.linkedin.com/in/konradkadzielawa/">LinkedIn</a>
+          {% if about_profile.linkedin_url %}<a href="{{ about_profile.linkedin_url }}">LinkedIn</a>{% endif %}
           <a href="https://www.youtube.com/channel/UChqPSa40XJxfD2NYq7H9Vsw">YouTube</a>
           <a href="https://twitter.com/kkadzielawa">Twitter</a>
         </div>
