@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}LLK AI Labs by Konrad Kadzielawa | AI Engineering & Machine Learning{% endblock %}
-{% block meta_description %}LLK AI Labs, created by Konrad Kadzielawa, publishes practical writing, courses, and consulting services for AI engineering, applied AI, classical machine learning, and analytics systems.{% endblock %}
-{% block meta_keywords %}llkailabs, LLK AI Labs, Konrad Kadzielawa, AI engineering, applied AI, classical machine learning, machine learning courses, analytics consulting, data science services{% endblock %}
-{% block og_title %}LLK AI Labs by Konrad Kadzielawa | AI Engineering and Classical Machine Learning{% endblock %}
-{% block og_description %}Practical blog posts, courses, and services from Konrad Kadzielawa for AI engineering, applied AI, classical machine learning, and analytics systems.{% endblock %}
-{% block twitter_title %}LLK AI Labs by Konrad Kadzielawa{% endblock %}
-{% block twitter_description %}Blog posts, courses, and services from Konrad Kadzielawa for applied AI, AI engineering, machine learning, and analytics.{% endblock %}
+{% block body_class %} publication-body{% endblock %}
+{% block title %}AI Engineering from First Principles | LLK AI Labs{% endblock %}
+{% block meta_description %}Independent technical articles, hands-on implementations, and architectural deep dives for AI and software engineers.{% endblock %}
+{% block meta_keywords %}AI engineering, machine learning systems, LLM engineering, production AI, software architecture, ML infrastructure{% endblock %}
+{% block og_title %}AI Engineering from First Principles | LLK AI Labs{% endblock %}
+{% block og_description %}Independent technical articles, hands-on implementations, and architectural deep dives for AI and software engineers.{% endblock %}
+{% block twitter_title %}AI Engineering from First Principles | LLK AI Labs{% endblock %}
+{% block twitter_description %}Independent technical articles, hands-on implementations, and architectural deep dives for AI and software engineers.{% endblock %}
 
 {% block structured_data %}
   <script type="application/ld+json">
@@ -15,11 +16,9 @@
       "@context": "https://schema.org",
       "@type": "WebSite",
       "name": "LLK AI Labs",
-      "alternateName": [
-        "llkailabs"
-      ],
+      "alternateName": "llkailabs",
       "url": "{{ site_url }}",
-      "description": "LLK AI Labs publishes practical blog posts, courses, and services for AI engineering, applied AI, classical machine learning, and analytics systems.",
+      "description": "Independent technical articles, hands-on implementations, and architectural deep dives for AI and software engineers.",
       "publisher": {
         "@id": "{{ site_url }}/#organization"
       }
@@ -28,29 +27,143 @@
 {% endblock %}
 
 {% block content %}
-  <section class="hero hero-home">
-    <div class="container hero-grid">
-      <div class="hero-visual" aria-hidden="true">
-        <div class="hero-pattern"></div>
-        <div class="hero-logo-shell">
-          <img src="{% static 'img/logo.jpeg' %}" alt="" class="hero-photo hero-logo" width="1024" height="1024" fetchpriority="high">
-        </div>
-      </div>
-      <div class="hero-copy">
-        <p class="eyebrow">LLK AI Labs</p>
-        <h1>AI Engineering and Classical Machine Learning</h1>
-        <p class="hero-text">
-          LLK AI Labs is organized around three connected tracks: writing, courses, and services around applied AI, AI engineering, classical machine learning, and analytics systems.
-          The blog is where I break down AI engineering workflows, classic machine learning ideas, and the analytics decisions that make them useful in real work.
-          The courses section turns those topics into guided learning for practitioners who want hands-on skill building in modern AI systems as well as foundational modeling and data work.
-          The services section is for teams that want help designing, building, or improving AI-enabled analytics, machine learning, and decision-support systems.
+  <div class="publication-home">
+    <section class="publication-hero" aria-labelledby="home-title">
+      <div class="container publication-hero-inner">
+        <p class="publication-kicker">LLK AI Labs <span aria-hidden="true">/</span> Independent technical publication</p>
+        <h1 id="home-title">AI Engineering from First Principles</h1>
+        <p class="publication-subtitle">
+          Understanding, implementing, and scaling intelligent systems — from the underlying mathematics to production infrastructure.
         </p>
-        <div class="hero-actions">
-          <a href="{% url 'blog:post_list' %}" class="button-primary">Explore the blog</a>
-          <a href="{% url 'courses:course_list' %}" class="button-secondary">Browse courses</a>
-          <a href="{% url 'pages:services' %}" class="button-secondary">View services</a>
+        <p class="publication-description">
+          Independent technical articles, hands-on implementations, and architectural deep dives for AI and software engineers.
+        </p>
+        <nav class="publication-actions" aria-label="Explore the publication">
+          <a class="publication-action publication-action-primary" href="{% url 'blog:post_list' %}">Explore articles</a>
+          <a class="publication-action" href="#learning-paths">Browse learning paths</a>
+          <a class="publication-action" href="#projects">View engineering projects</a>
+        </nav>
+      </div>
+    </section>
+
+    <section class="publication-section" id="articles" aria-labelledby="featured-articles-title">
+      <div class="container">
+        <header class="publication-section-heading">
+          <div>
+            <p class="publication-kicker">01 / Articles</p>
+            <h2 id="featured-articles-title">Featured technical articles</h2>
+            <p>Systems, algorithms, and implementation details explained from the ground up.</p>
+          </div>
+          <a class="publication-section-link" href="{% url 'blog:post_list' %}">All articles <span aria-hidden="true">→</span></a>
+        </header>
+
+        <div class="publication-grid publication-grid-articles">
+          {% for post in featured_articles %}
+            <article class="publication-card">
+              <div class="publication-card-meta">
+                <time datetime="{{ post.publish|date:'c' }}">{{ post.publish|date:"M j, Y" }}</time>
+                <span>{{ post.author_display_name }}</span>
+              </div>
+              <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
+              {% if post.seo_description %}
+                <p class="publication-card-summary">{{ post.seo_description }}</p>
+              {% endif %}
+              <a class="publication-card-link" href="{{ post.get_absolute_url }}">Read article <span aria-hidden="true">→</span></a>
+            </article>
+          {% empty %}
+            <p class="publication-empty">The first articles are in progress. Browse the blog archive for new writing.</p>
+          {% endfor %}
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <section class="publication-section" id="learning-paths" aria-labelledby="learning-paths-title">
+      <div class="container">
+        <header class="publication-section-heading">
+          <div>
+            <p class="publication-kicker">02 / Guided study</p>
+            <h2 id="learning-paths-title">Featured learning paths</h2>
+            <p>Connected lessons that build from core ideas toward working systems.</p>
+          </div>
+          <a class="publication-section-link" href="{% url 'blog:post_list' %}#learning-series-heading">All learning paths <span aria-hidden="true">→</span></a>
+        </header>
+
+        <div class="publication-grid publication-grid-paths">
+          {% for path in learning_paths %}
+            <article class="publication-card">
+              <p class="publication-card-meta">{{ path.published_lesson_count }} lesson{{ path.published_lesson_count|pluralize }}</p>
+              <h3><a href="{{ path.get_absolute_url }}">{{ path.title }}</a></h3>
+              {% if path.description %}
+                <p class="publication-card-summary">{{ path.description|striptags|truncatewords:28 }}</p>
+              {% endif %}
+              <a class="publication-card-link" href="{{ path.get_absolute_url }}">View learning path <span aria-hidden="true">→</span></a>
+            </article>
+          {% empty %}
+            <p class="publication-empty">Learning paths will appear here as connected lessons are published.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="publication-section" id="projects" aria-labelledby="projects-title">
+      <div class="container">
+        <header class="publication-section-heading">
+          <div>
+            <p class="publication-kicker">03 / Applied systems</p>
+            <h2 id="projects-title">Featured engineering projects</h2>
+            <p>Public repositories documenting real architecture and implementation work.</p>
+          </div>
+        </header>
+
+        <div class="publication-grid publication-grid-projects">
+          {% for project in featured_projects %}
+            <article class="publication-card publication-project-card">
+              <p class="publication-card-meta">{{ project.kind }}</p>
+              <h3>{{ project.title }}</h3>
+              <p class="publication-card-summary">{{ project.description }}</p>
+              <p class="publication-project-stack">{{ project.stack }}</p>
+              <a class="publication-card-link" href="{{ project.url }}">View repository <span aria-hidden="true">↗</span></a>
+            </article>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="publication-philosophy" id="philosophy" aria-labelledby="philosophy-title">
+      <div class="container publication-philosophy-inner">
+        <p class="publication-kicker">How the work is approached</p>
+        <h2 id="philosophy-title">Understand the pieces before scaling the system.</h2>
+        <p>
+          Start with assumptions and the underlying mathematics. Build a small implementation that makes the behavior visible. Then study the data, software, and infrastructure choices that make it dependable in production.
+        </p>
+        <p>
+          The goal is clear reasoning: reproducible implementations, explicit trade-offs, and architecture grounded in how intelligent systems actually work.
+        </p>
+      </div>
+    </section>
+
+    <section class="publication-section publication-recent" id="recent-articles" aria-labelledby="recent-articles-title">
+      <div class="container">
+        <header class="publication-section-heading">
+          <div>
+            <p class="publication-kicker">From the archive</p>
+            <h2 id="recent-articles-title">Recently published articles</h2>
+          </div>
+          <a class="publication-section-link" href="{% url 'blog:post_list' %}">Browse the archive <span aria-hidden="true">→</span></a>
+        </header>
+
+        <div class="publication-feed">
+          {% for post in recent_articles %}
+            <article class="publication-feed-item">
+              <time datetime="{{ post.publish|date:'c' }}">{{ post.publish|date:"M j, Y" }}</time>
+              <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
+              <a class="publication-feed-link" href="{{ post.get_absolute_url }}" aria-label="Read {{ post.title }}">Read <span aria-hidden="true">→</span></a>
+            </article>
+          {% empty %}
+            <p class="publication-empty">More articles will appear here as the archive grows.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+  </div>
 {% endblock %}
