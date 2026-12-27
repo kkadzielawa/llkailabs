@@ -31,8 +31,10 @@ class Post(models.Model):
         blank=True,
         null=True,
         help_text=(
-            "Use Style > Python code for code blocks. Inline math: \\(x^2\\) or $x^2$; "
-            "display math: \\[x^2\\] or $$x^2$$. Escape literal dollars as \\$."
+            "Use language-specific Code styles for blocks and Inline code for fragments. "
+            "Inline math: \\(x^2\\) or $x^2$; display math: \\[x^2\\] or $$x^2$$. "
+            "AMS equation environments are numbered. Use figures for images with alt text and captions; "
+            "Mermaid blocks use the Mermaid code style. See the publishing guide for callouts and footnotes."
         ),
     )
     publish = models.DateTimeField(default=timezone.now)

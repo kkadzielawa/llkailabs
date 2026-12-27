@@ -1,9 +1,12 @@
 from decimal import Decimal
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
+from django.conf import settings
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from bs4 import BeautifulSoup
 
 from blog.models import Comment, Post
 from blog.forms import CommentForm
@@ -265,3 +268,142 @@ class BlogModelAndViewTests(TestCase):
         self.assertNotIn(self.draft_post.slug, content)
         self.assertIn(self.available_course.get_absolute_url(), content)
         self.assertNotIn(self.unavailable_course.slug, content)
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class TechnicalArticleRenderingTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        user_model = get_user_model()
+        cls.author = user_model.objects.create_user(
+            username="technical-author",
+            first_name="Technical",
+            last_name="Author",
+        )
+        cls.body = r"""
+            <h2>Model and objective</h2>
+            <h3>Loss function</h3>
+            <p>Inline <code>loss_fn</code>, inline math \(L(\theta)\), and escaped dollars \$5.</p>
+            <div class="math-display">\begin{equation}L = -\sum_i y_i \log p_i\end{equation}</div>
+            <pre class="language-python"><code class="language-python">def loss(logits, labels):
+    return cross_entropy(logits, labels)</code></pre>
+            <pre class="language-javascript"><code class="language-javascript">const result = model(input);</code></pre>
+            <pre class="language-typescript"><code class="language-typescript">type Result = { ok: boolean };</code></pre>
+            <pre class="language-sql"><code class="language-sql">SELECT COUNT(*) FROM events;</code></pre>
+            <pre class="language-bash"><code class="language-bash">python manage.py migrate</code></pre>
+            <pre class="language-powershell"><code class="language-powershell">Get-ChildItem</code></pre>
+            <pre class="language-json"><code class="language-json">{"enabled": true}</code></pre>
+            <pre class="language-yaml"><code class="language-yaml">enabled: true</code></pre>
+            <table>
+              <thead><tr><th scope="col">Stage</th><th scope="col">Purpose</th></tr></thead>
+              <tbody><tr><td>Train</td><td>Fit parameters</td></tr></tbody>
+            </table>
+            <ul><li>Unordered finding</li></ul>
+            <ol><li>Ordered procedure</li></ol>
+            <blockquote><p>Measure each trade-off before adding complexity.</p></blockquote>
+            <aside class="callout callout-info" aria-label="Information"><p>Information callout.</p></aside>
+            <aside class="callout callout-warning" aria-label="Warning"><p>Warning callout.</p></aside>
+            <aside class="callout callout-note" aria-label="Note"><p>Note callout.</p></aside>
+            <figure>
+              <img src="/media/diagrams/architecture.svg" alt="Request path from client through retrieval to model response">
+              <figcaption>Figure 1. Request and retrieval path.</figcaption>
+            </figure>
+            <pre class="language-mermaid"><code class="language-mermaid">flowchart LR
+              A[Question] --> B[Retrieve]
+              B --> C[Generate]</code></pre>
+            <p>A cited statement <a id="fnref-1" href="#fn-1" role="doc-noteref">[1]</a>.</p>
+            <section class="footnotes" aria-label="Footnotes">
+              <ol><li id="fn-1">Supporting explanation. <a href="#fnref-1" role="doc-backlink" aria-label="Back to footnote reference">↩</a></li></ol>
+            </section>
+            <p><a href="https://example.org/reference">External reference</a>.</p>
+            <p onclick="alert('event handler')" style="position:fixed">Safe paragraph after attributes are removed.</p>
+            <img src="/media/diagrams/unsafe.svg" alt="Unsafe event handler" onerror="alert('image')">
+            <img src="javascript:alert('image')" alt="Unsafe URL">
+            <a href="javascript:alert('link')">Unsafe link</a>
+            <svg onload="alert('svg')"><script>alert('svg')</script><path d="M0 0"></path></svg>
+            <iframe src="https://example.org/frame">Frame content</iframe>
+            <script>alert('script')</script>
+        """
+        cls.post = Post.objects.create(
+            title="Technical article rendering",
+            slug="technical-article-rendering",
+            author=cls.author,
+            publish=timezone.now(),
+            status=Post.Status.PUBLISHED,
+            body=cls.body,
+            seo_description="A rendering fixture covering technical article content.",
+        )
+
+    def test_article_rich_content_is_rendered_in_server_html(self):
+        response = self.client.get(self.post.get_absolute_url())
+
+        self.assertEqual(response.status_code, 200)
+        page = BeautifulSoup(response.content, "html.parser")
+        article = page.select_one(".rich-copy")
+        self.assertIsNotNone(article)
+        self.assertIsNotNone(article.find("h2", string="Model and objective"))
+        self.assertIsNotNone(article.find("h3", string="Loss function"))
+        self.assertEqual(article.find("code").get_text(), "loss_fn")
+        for language in (
+            "python",
+            "javascript",
+            "typescript",
+            "sql",
+            "bash",
+            "powershell",
+            "json",
+            "yaml",
+            "mermaid",
+        ):
+            self.assertIsNotNone(article.select_one(f"pre.language-{language} code"))
+        self.assertIsNotNone(article.find("table"))
+        self.assertIsNotNone(article.select_one("ul > li"))
+        self.assertIsNotNone(article.select_one("ol > li"))
+        self.assertIsNotNone(article.find("blockquote"))
+        for callout in ("info", "warning", "note"):
+            self.assertIsNotNone(article.select_one(f".callout-{callout}"))
+        self.assertEqual(article.select_one(".callout-info")["aria-label"], "Information")
+        self.assertEqual(
+            article.select_one("figure img")["alt"],
+            "Request path from client through retrieval to model response",
+        )
+        self.assertEqual(article.select_one("figure figcaption").get_text(strip=True), "Figure 1. Request and retrieval path.")
+        self.assertEqual(article.select_one("#fnref-1")["href"], "#fn-1")
+        self.assertEqual(article.select_one("#fn-1 a")["href"], "#fnref-1")
+        self.assertEqual(
+            article.select_one('a[href="https://example.org/reference"]')["rel"],
+            ["noopener", "noreferrer"],
+        )
+        self.assertIn(r"\begin{equation}", article.get_text())
+        self.assertIn(r"\(L(\theta)\)", article.get_text())
+        self.assertIn("flowchart LR", article.get_text())
+        self.assertContains(response, 'tags: "ams"')
+
+    def test_unsafe_article_markup_is_removed_from_detail_and_preview(self):
+        response = self.client.get(self.post.get_absolute_url())
+        page = BeautifulSoup(response.content, "html.parser")
+        article = page.select_one(".rich-copy")
+
+        self.assertIsNone(article.find("script"))
+        self.assertIsNone(article.find("iframe"))
+        self.assertIsNone(article.find("svg"))
+        self.assertNotIn("onclick", str(article))
+        self.assertNotIn("onerror", str(article))
+        self.assertNotIn("javascript:", str(article))
+        self.assertNotIn("position:fixed", str(article))
+
+        response = self.client.get(reverse("blog:post_list"))
+        page = BeautifulSoup(response.content, "html.parser")
+        previews = page.select(".blog-post-preview")
+        self.assertTrue(previews)
+        self.assertNotIn("javascript:", " ".join(str(preview) for preview in previews))
+        self.assertNotIn("onerror", " ".join(str(preview) for preview in previews))
+
+    def test_rich_content_enhancements_keep_mermaid_in_strict_mode(self):
+        script_path = Path(settings.BASE_DIR) / "static" / "js" / "blog-rich-content.js"
+        script = script_path.read_text(encoding="utf-8")
+
+        self.assertIn('securityLevel: "strict"', script)
+        self.assertIn("isBlockedSource", script)
+        self.assertIn("source.length > 10000", script)
+        self.assertIn("navigator.clipboard.writeText", script)

@@ -8,11 +8,9 @@
     tex: {
       inlineMath: [["\\(", "\\)"], ["$", "$"]],
       displayMath: [["\\[", "\\]"], ["$$", "$$"]],
-      processEscapes: true
-    },
-    options: {
-      // Summernote can wrap formulas in inline <code>; keep code inside <pre> protected.
-      skipHtmlTags: { "[-]": ["code"] }
+      processEscapes: true,
+      processEnvironments: true,
+      tags: "ams"
     },
     startup: { typeset: false }
   };
@@ -26,4 +24,12 @@
 <script
   defer
   src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.13.0/highlight.min.js"
+></script>
+<script
+  defer
+  src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.13.0/languages/powershell.min.js"
+></script>
+<script
+  defer
+  src="https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js"
 ></script>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load technical_content %}
 
 {% block title %}{% if query %}Search: {{ query }} | {% endif %}Articles | LLK AI Labs{% endblock %}
 {% block meta_description %}Independent technical articles about AI engineering, intelligent systems, software architecture, and production infrastructure.{% endblock %}
@@ -52,7 +53,7 @@
             </div>
             <h2><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h2>
             <div class="card-copy rich-copy blog-post-preview">
-              {{ post.body|truncatewords_html:40|safe }}
+              {{ post.body|technical_content|truncatewords_html:40 }}
             </div>
             <a href="{{ post.get_absolute_url }}" class="text-link">Open article</a>
           </article>
