@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -8,7 +9,15 @@ from django.urls import reverse
 from django.utils import timezone
 from bs4 import BeautifulSoup
 
-from blog.models import Comment, Post
+from blog.models import (
+    Comment,
+    LearningSeries,
+    LearningSeriesLesson,
+    Post,
+    PostCategory,
+    PostReference,
+    PostTag,
+)
 from blog.forms import CommentForm
 from courses.models import Category, Course
 
@@ -91,8 +100,12 @@ class BlogModelAndViewTests(TestCase):
         self.assertNotContains(response, "By kkadzielawa")
 
         response = self.client.get(self.published_post.get_absolute_url())
-        self.assertContains(response, "<span>Author</span>Konrad Kadzielawa")
-        self.assertNotContains(response, "<span>Author</span>kkadzielawa")
+        page = BeautifulSoup(response.content, "html.parser")
+        metadata = page.select_one(".article-meta-grid")
+        self.assertIsNotNone(metadata)
+        self.assertEqual(metadata.select_one("dt").get_text(strip=True), "Author")
+        self.assertIn("Konrad Kadzielawa", metadata.get_text(" ", strip=True))
+        self.assertNotIn("kkadzielawa", metadata.get_text(" ", strip=True))
 
     def test_comment_ordering_and_active_visibility(self):
         comments = list(self.published_post.comments.order_by("created"))
@@ -284,6 +297,7 @@ class TechnicalArticleRenderingTests(TestCase):
             <h2>Model and objective</h2>
             <h3>Loss function</h3>
             <p>Inline <code>loss_fn</code>, inline math \(L(\theta)\), and escaped dollars \$5.</p>
+            <p>TeX URL filtering: \(\href{javascript:alert(1)}{unsafe link}\); style filtering: \(\style{position:fixed}{unsafe style}\).</p>
             <div class="math-display">\begin{equation}L = -\sum_i y_i \log p_i\end{equation}</div>
             <pre class="language-python"><code class="language-python">def loss(logits, labels):
     return cross_entropy(logits, labels)</code></pre>
@@ -328,11 +342,66 @@ class TechnicalArticleRenderingTests(TestCase):
             title="Technical article rendering",
             slug="technical-article-rendering",
             author=cls.author,
-            publish=timezone.now(),
+            publish=timezone.now() - timedelta(days=10),
             status=Post.Status.PUBLISHED,
             body=cls.body,
             seo_description="A rendering fixture covering technical article content.",
+            abstract="An article summary shown near the title.",
+            difficulty=Post.Difficulty.INTERMEDIATE,
+            prerequisites="Linear algebra\nBasic Python",
+            github_source_url="https://github.com/example/model-objective",
         )
+        cls.category = PostCategory.objects.create(name="Machine Learning")
+        cls.tag = PostTag.objects.create(name="Optimization")
+        cls.post.categories.add(cls.category)
+        cls.post.tags.add(cls.tag)
+        cls.series = LearningSeries.objects.create(
+            title="LLM Engineering Foundations",
+            slug="llm-engineering-foundations",
+            status=LearningSeries.Status.PUBLISHED,
+        )
+        LearningSeriesLesson.objects.create(
+            series=cls.series,
+            post=cls.post,
+            lesson_title="Loss functions",
+            position=2,
+        )
+        cls.reference = PostReference.objects.create(
+            post=cls.post,
+            position=1,
+            label="Optimization overview",
+            citation="A technical reference for the objective function.",
+            url="https://example.org/optimization",
+        )
+        cls.previous_post = Post.objects.create(
+            title="Previous technical article",
+            slug="previous-technical-article",
+            author=cls.author,
+            publish=cls.post.publish - timedelta(days=10),
+            status=Post.Status.PUBLISHED,
+        )
+        cls.next_post = Post.objects.create(
+            title="Next technical article",
+            slug="next-technical-article",
+            author=cls.author,
+            publish=cls.post.publish + timedelta(days=1),
+            status=Post.Status.PUBLISHED,
+        )
+        cls.related_post = Post.objects.create(
+            title="Related technical article",
+            slug="related-technical-article",
+            author=cls.author,
+            publish=cls.post.publish + timedelta(days=2),
+            status=Post.Status.PUBLISHED,
+        )
+        cls.draft_related_post = Post.objects.create(
+            title="Draft related article",
+            slug="draft-related-article",
+            author=cls.author,
+            publish=cls.post.publish + timedelta(days=3),
+            status=Post.Status.DRAFT,
+        )
+        cls.post.related_articles.add(cls.related_post, cls.draft_related_post)
 
     def test_article_rich_content_is_rendered_in_server_html(self):
         response = self.client.get(self.post.get_absolute_url())
@@ -376,8 +445,54 @@ class TechnicalArticleRenderingTests(TestCase):
         )
         self.assertIn(r"\begin{equation}", article.get_text())
         self.assertIn(r"\(L(\theta)\)", article.get_text())
+        self.assertIn(r"\href{javascript:alert(1)}", article.get_text())
         self.assertIn("flowchart LR", article.get_text())
         self.assertContains(response, 'tags: "ams"')
+        self.assertContains(response, 'load: ["ui/safe"]')
+        self.assertContains(response, "javascript: false")
+
+        toc = page.select_one("nav.article-toc")
+        self.assertIsNotNone(toc)
+        section_link = toc.select_one('a[href="#model-and-objective"]')
+        self.assertIsNotNone(section_link)
+        self.assertEqual(article.select_one("h2#model-and-objective").get_text(), "Model and objective")
+        self.assertIsNotNone(toc.select_one('a[href="#article-references"]'))
+        self.assertContains(response, "An article summary shown near the title.")
+        self.assertContains(response, "Intermediate")
+        self.assertContains(response, "Linear algebra")
+        self.assertContains(response, "Basic Python")
+        self.assertContains(response, "1 min read")
+        self.assertContains(response, "Lesson 2")
+        self.assertContains(response, "LLM Engineering Foundations")
+        self.assertContains(response, "Machine Learning")
+        self.assertContains(response, "Optimization")
+        self.assertContains(response, "https://github.com/example/model-objective")
+        self.assertContains(response, "Optimization overview")
+        reference_link = page.select_one('#article-references a[href="https://example.org/optimization"]')
+        self.assertIsNotNone(reference_link)
+        self.assertEqual(reference_link["rel"], ["noopener", "noreferrer"])
+        self.assertContains(response, self.previous_post.get_absolute_url())
+        self.assertContains(response, self.next_post.get_absolute_url())
+        self.assertContains(response, self.related_post.get_absolute_url())
+        self.assertNotContains(response, self.draft_related_post.get_absolute_url())
+
+    def test_legacy_article_without_optional_metadata_still_renders(self):
+        legacy_post = Post.objects.create(
+            title="Legacy article",
+            slug="legacy-article",
+            author=self.author,
+            publish=timezone.now(),
+            status=Post.Status.PUBLISHED,
+            body="<p>Existing article body without section headings.</p>",
+        )
+
+        response = self.client.get(legacy_post.get_absolute_url())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Existing article body without section headings.")
+        self.assertNotContains(response, 'aria-labelledby="article-toc-title"')
+        self.assertNotContains(response, "GitHub repository")
+        self.assertNotContains(response, "Difficulty")
 
     def test_unsafe_article_markup_is_removed_from_detail_and_preview(self):
         response = self.client.get(self.post.get_absolute_url())
@@ -389,15 +504,22 @@ class TechnicalArticleRenderingTests(TestCase):
         self.assertIsNone(article.find("svg"))
         self.assertNotIn("onclick", str(article))
         self.assertNotIn("onerror", str(article))
-        self.assertNotIn("javascript:", str(article))
-        self.assertNotIn("position:fixed", str(article))
+        self.assertFalse(
+            any(
+                value.lower().startswith(("javascript:", "data:"))
+                for element in article.select("[href], [src]")
+                for value in (element.get("href", ""), element.get("src", ""))
+            )
+        )
+        self.assertFalse(article.select("[style]"))
 
         response = self.client.get(reverse("blog:post_list"))
         page = BeautifulSoup(response.content, "html.parser")
         previews = page.select(".blog-post-preview")
         self.assertTrue(previews)
-        self.assertNotIn("javascript:", " ".join(str(preview) for preview in previews))
-        self.assertNotIn("onerror", " ".join(str(preview) for preview in previews))
+        for preview in previews:
+            self.assertIsNone(preview.select_one('[href^="javascript:"], [src^="javascript:"]'))
+            self.assertNotIn("onerror", str(preview))
 
     def test_rich_content_enhancements_keep_mermaid_in_strict_mode(self):
         script_path = Path(settings.BASE_DIR) / "static" / "js" / "blog-rich-content.js"

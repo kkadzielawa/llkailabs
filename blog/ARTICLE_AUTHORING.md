@@ -81,4 +81,4 @@ Use matching fragment links and IDs in Code View:
 
 ## Rendering and safety
 
-Article HTML is sanitized on every public render with an explicit tag, attribute, class, and URL-scheme allowlist. Script elements, event-handler attributes, inline styles, iframes, unsafe URL schemes, and raw inline SVG are not published. External links receive `noopener noreferrer`. Code, TeX, captions, tables, and article text remain in the initial HTML; JavaScript only adds syntax colors, copy buttons, formula layout, and Mermaid diagrams.
+Article HTML is sanitized on every public render with an explicit tag, attribute, class, and URL-scheme allowlist. Script elements, event-handler attributes, inline styles, iframes, unsafe URL schemes, and raw inline SVG are not published. MathJax's `ui/safe` extension also filters URLs and styles written inside TeX. External links receive `noopener noreferrer`. Code, TeX, captions, tables, and article text remain in the initial HTML; JavaScript only adds syntax colors, copy buttons, formula layout, and Mermaid diagrams.

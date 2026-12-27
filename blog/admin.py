@@ -1,7 +1,15 @@
 from django.contrib import admin
 from django_summernote.admin import SummernoteModelAdmin
 
-from .models import Comment, LearningSeries, LearningSeriesLesson, Post
+from .models import (
+    Comment,
+    LearningSeries,
+    LearningSeriesLesson,
+    Post,
+    PostCategory,
+    PostReference,
+    PostTag,
+)
 
 
 @admin.action(description="Approve selected comments")
@@ -14,6 +22,13 @@ def hide_comments(modeladmin, request, queryset):
     queryset.update(active=False)
 
 
+class PostReferenceInline(admin.TabularInline):
+    model = PostReference
+    extra = 0
+    fields = ["position", "label", "citation", "url"]
+    ordering = ["position"]
+
+
 @admin.register(Post)
 class PostAdmin(SummernoteModelAdmin):
     list_display = ["title", "slug", "author", "publish", "status"]
@@ -23,6 +38,9 @@ class PostAdmin(SummernoteModelAdmin):
     raw_id_fields = ["author"]
     date_hierarchy = "publish"
     ordering = ["status", "-publish"]
+    filter_horizontal = ["categories", "tags", "related_articles"]
+
+    inlines = [PostReferenceInline]
     fieldsets = [
         (
             None,
@@ -32,6 +50,24 @@ class PostAdmin(SummernoteModelAdmin):
                     "Use Inline code and language-specific Code styles in the Style menu. "
                     "MathJax accepts inline and display TeX; code blocks, Mermaid, callouts, "
                     "figures, and footnotes are covered in blog/ARTICLE_AUTHORING.md."
+                ),
+            },
+        ),
+        (
+            "Article details",
+            {
+                "fields": (
+                    "abstract",
+                    "difficulty",
+                    "prerequisites",
+                    "github_source_url",
+                    "categories",
+                    "tags",
+                    "related_articles",
+                ),
+                "description": (
+                    "All fields are optional. Learning path and lesson ordering are managed "
+                    "in the Learning Series admin's lesson rows."
                 ),
             },
         ),
@@ -47,6 +83,16 @@ class PostAdmin(SummernoteModelAdmin):
         ),
     ]
     summernote_fields = ("body",)
+
+
+@admin.register(PostCategory)
+class PostCategoryAdmin(admin.ModelAdmin):
+    search_fields = ["name"]
+
+
+@admin.register(PostTag)
+class PostTagAdmin(admin.ModelAdmin):
+    search_fields = ["name"]
 
 
 class LearningSeriesLessonInline(admin.TabularInline):

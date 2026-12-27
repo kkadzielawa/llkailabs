@@ -1,7 +1,10 @@
+import re
 from functools import lru_cache
 
 import nh3
+from bs4 import BeautifulSoup
 from django import template
+from django.utils.text import slugify
 from django.utils.safestring import mark_safe
 
 register = template.Library()
@@ -160,3 +163,43 @@ def technical_content(value):
     if value is None:
         return ""
     return mark_safe(article_html_cleaner().clean(str(value)))
+
+
+def prepare_article_content(value, reserved_ids=()):
+    """Sanitize article HTML and add stable anchors for its section headings."""
+    cleaned = article_html_cleaner().clean(str(value or ""))
+    soup = BeautifulSoup(cleaned, "html.parser")
+    heading_names = {"h2", "h3", "h4", "h5", "h6"}
+    used_ids = set(reserved_ids) | {
+        tag.get("id")
+        for tag in soup.find_all(attrs={"id": True})
+        if tag.name not in heading_names
+    }
+    toc = []
+
+    for heading in soup.find_all(heading_names):
+        title = heading.get_text(" ", strip=True)
+        existing_id = heading.get("id", "")
+        base_id = (
+            existing_id
+            if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]*", existing_id)
+            else slugify(title)
+        ) or f"section-{len(toc) + 1}"
+        section_id = base_id
+        suffix = 2
+        while section_id in used_ids:
+            section_id = f"{base_id}-{suffix}"
+            suffix += 1
+
+        heading["id"] = section_id
+        used_ids.add(section_id)
+        if title:
+            toc.append(
+                {
+                    "id": section_id,
+                    "title": title,
+                    "level": int(heading.name[1]),
+                }
+            )
+
+    return mark_safe(str(soup)), toc
