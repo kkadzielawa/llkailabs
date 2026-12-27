@@ -1,6 +1,14 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.shortcuts import get_object_or_404, render
+from django.urls import path, reverse
+from django.utils import timezone
+from django.utils.html import format_html
+from django.utils.text import slugify
 from django_summernote.admin import SummernoteModelAdmin
 
+from .admin_forms import PostAdminForm
 from .models import (
     Comment,
     LearningSeries,
@@ -10,6 +18,7 @@ from .models import (
     PostReference,
     PostTag,
 )
+from .views import article_page_context
 
 
 @admin.action(description="Approve selected comments")
@@ -22,6 +31,59 @@ def hide_comments(modeladmin, request, queryset):
     queryset.update(active=False)
 
 
+@admin.action(description="Duplicate selected articles as drafts (without learning-path placement)")
+@transaction.atomic
+def duplicate_as_drafts(modeladmin, request, queryset):
+    created_count = 0
+    now = timezone.now()
+    today = timezone.localdate(now)
+
+    for source in queryset.prefetch_related(
+        "categories", "tags", "related_articles", "references"
+    ):
+        base_slug = slugify(f"{source.slug}-copy")[:240] or "article-copy"
+        candidate_slug = base_slug
+        suffix = 2
+        while Post.objects.filter(slug=candidate_slug, publish__date=today).exists():
+            candidate_slug = f"{base_slug[:235]}-{suffix}"
+            suffix += 1
+
+        duplicate = Post.objects.create(
+            title=f"{source.title[:242]} (copy)",
+            slug=candidate_slug,
+            author=source.author,
+            seo_title=source.seo_title,
+            seo_description=source.seo_description,
+            abstract=source.abstract,
+            difficulty=source.difficulty,
+            prerequisites=source.prerequisites,
+            github_source_url=source.github_source_url,
+            github_repository_url=source.github_repository_url,
+            body=source.body,
+            publish=now,
+            status=Post.Status.DRAFT,
+        )
+        duplicate.categories.set(source.categories.all())
+        duplicate.tags.set(source.tags.all())
+        duplicate.related_articles.set(source.related_articles.exclude(pk=source.pk))
+        for reference in source.references.all():
+            duplicate.references.create(
+                position=reference.position,
+                label=reference.label,
+                citation=reference.citation,
+                url=reference.url,
+            )
+        created_count += 1
+
+    modeladmin.message_user(
+        request,
+        f"Created {created_count} draft "
+        f"{'duplicate' if created_count == 1 else 'duplicates'}. "
+        "Learning-path lesson placements were not copied.",
+        messages.SUCCESS,
+    )
+
+
 class PostReferenceInline(admin.TabularInline):
     model = PostReference
     extra = 0
@@ -29,27 +91,54 @@ class PostReferenceInline(admin.TabularInline):
     ordering = ["position"]
 
 
+class PostLearningSeriesLessonInline(admin.TabularInline):
+    model = LearningSeriesLesson
+    fk_name = "post"
+    extra = 0
+    fields = ["series", "position", "lesson_title"]
+    ordering = ["series__title", "position"]
+    autocomplete_fields = ["series"]
+
+
 @admin.register(Post)
 class PostAdmin(SummernoteModelAdmin):
-    list_display = ["title", "slug", "author", "publish", "status"]
+    form = PostAdminForm
+    list_display = ["title", "author", "publish", "status", "preview_link"]
     list_filter = ["status", "created", "publish", "author"]
-    search_fields = ["title", "body"]
+    search_fields = ["title", "body", "abstract", "seo_title"]
     prepopulated_fields = {"slug": ("title",)}
     raw_id_fields = ["author"]
     date_hierarchy = "publish"
     ordering = ["status", "-publish"]
     filter_horizontal = ["categories", "tags", "related_articles"]
-
-    inlines = [PostReferenceInline]
+    readonly_fields = ["updated", "preview_link"]
+    save_on_top = True
+    actions = [duplicate_as_drafts]
+    inlines = [PostReferenceInline, PostLearningSeriesLessonInline]
     fieldsets = [
         (
             None,
             {
-                "fields": ("title", "slug", "author", "publish", "status", "body"),
+                "fields": (
+                    "title",
+                    "slug",
+                    "author",
+                    "publish",
+                    "updated",
+                    "status",
+                    "preview_link",
+                ),
+                "description": "Drafts stay private. Saving with Published status requires article content.",
+            },
+        ),
+        (
+            "Article content",
+            {
+                "fields": ("body", "markdown_file", "confirm_markdown_replace"),
                 "description": (
-                    "Use Inline code and language-specific Code styles in the Style menu. "
-                    "MathJax accepts inline and display TeX; code blocks, Mermaid, callouts, "
-                    "figures, and footnotes are covered in blog/ARTICLE_AUTHORING.md."
+                    "Use the rich-text editor or import a UTF-8 Markdown file. Importing replaces "
+                    "the current body after confirmation. For code, formulas, diagrams, and figures, "
+                    "see blog/ARTICLE_AUTHORING.md."
                 ),
             },
         ),
@@ -61,6 +150,7 @@ class PostAdmin(SummernoteModelAdmin):
                     "difficulty",
                     "prerequisites",
                     "github_source_url",
+                    "github_repository_url",
                     "categories",
                     "tags",
                     "related_articles",
@@ -74,15 +164,61 @@ class PostAdmin(SummernoteModelAdmin):
         (
             "Search appearance",
             {
-                "fields": ("seo_description",),
+                "fields": ("seo_title", "seo_description"),
                 "description": (
-                    "Optional plain-text description used in search and social previews. "
-                    "Write a concise summary of the article."
+                    "Optional title and plain-text description for search and social previews. "
+                    "The article title is used when the SEO title is empty."
                 ),
             },
         ),
     ]
     summernote_fields = ("body",)
+
+    class Media:
+        js = ("blog/js/admin-article.js",)
+
+    def get_urls(self):
+        custom_urls = [
+            path(
+                "<path:object_id>/preview/",
+                self.admin_site.admin_view(self.preview_view),
+                name="blog_post_preview",
+            )
+        ]
+        return custom_urls + super().get_urls()
+
+    @admin.display(description="Preview")
+    def preview_link(self, obj):
+        if obj is None or obj.pk is None:
+            return "Save the article to preview it."
+        return format_html(
+            '<a class="article-admin-preview-link" href="{}" target="_blank" rel="noopener">Open preview</a>',
+            reverse("admin:blog_post_preview", args=[obj.pk]),
+        )
+
+    def preview_view(self, request, object_id):
+        post = get_object_or_404(Post, pk=object_id)
+        if not self.has_view_or_change_permission(request, post):
+            raise PermissionDenied
+
+        series_lessons = (
+            post.series_lessons.filter(series__status=LearningSeries.Status.PUBLISHED)
+            .select_related("series")
+            .order_by("series__title", "position")
+        )
+        response = render(
+            request,
+            "blog/post/detail.html",
+            {
+                "post": post,
+                "series_lessons": series_lessons,
+                "comments": [],
+                "preview_mode": True,
+                **article_page_context(post),
+            },
+        )
+        response["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+        return response
 
 
 @admin.register(PostCategory)

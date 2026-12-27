@@ -646,6 +646,15 @@ button[type="submit"]:hover {
     margin-bottom: 1.6rem;
 }
 
+.article-preview-banner {
+    margin: 0 0 1.5rem;
+    padding: 0.7rem 0.9rem;
+    border-left: 3px solid #d9b36c;
+    background: rgba(217, 179, 108, 0.08);
+    color: #f1d59a;
+    font-size: 0.9rem;
+}
+
 .article-title-block h1 {
     margin: 0 0 0.8rem;
     font-size: clamp(2.35rem, 4.6vw, 4rem);

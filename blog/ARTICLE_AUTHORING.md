@@ -1,6 +1,8 @@
 # Technical article authoring
 
-Articles use the existing Summernote rich-text editor. The public page keeps the article HTML in the server response, then enhances code, formulas, and Mermaid diagrams in the browser.
+Articles use the existing Summernote rich-text editor. An optional Markdown file import converts a UTF-8 `.md` or `.markdown` file into the same stored rich-text format. The public page keeps the article HTML in the server response, then enhances code, formulas, and Mermaid diagrams in the browser.
+
+Markdown imports support fenced code blocks with language names, tables, lists, and footnotes. The article title lives in the admin Title field; start body sections at `##`. A matching first `# Title` is dropped during import. Imported HTML is sanitized by the same public article allowlist.
 
 ## Headings and text
 

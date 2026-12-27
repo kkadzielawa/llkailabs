@@ -1,10 +1,13 @@
 import math
 
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django.utils.html import strip_tags
 from django.utils import timezone
+
+from .templatetags.technical_content import article_html_cleaner
 
 
 class PublishedManager(models.Manager):
@@ -30,6 +33,11 @@ class Post(models.Model):
             "Aim for one clear sentence."
         ),
     )
+    seo_title = models.CharField(
+        max_length=250,
+        blank=True,
+        help_text="Optional search and social title. Defaults to the article title.",
+    )
     abstract = models.TextField(
         blank=True,
         help_text="Optional short article summary shown below the title.",
@@ -54,6 +62,11 @@ class Post(models.Model):
         blank=True,
         max_length=500,
         help_text="Optional link to the article's source code or repository.",
+    )
+    github_repository_url = models.URLField(
+        blank=True,
+        max_length=500,
+        help_text="Optional GitHub repository URL when the source file has its own link.",
     )
     categories = models.ManyToManyField(
         "PostCategory",
@@ -120,6 +133,21 @@ class Post(models.Model):
             "blog:post_detail",
             args=[self.publish.year, self.publish.month, self.publish.day, self.slug],
         )
+
+    def clean(self):
+        super().clean()
+        clean_body = article_html_cleaner().clean(self.body or "")
+        has_text = bool(strip_tags(clean_body).strip())
+        has_image = "<img" in clean_body
+        if self.status == self.Status.PUBLISHED and not (has_text or has_image):
+            raise ValidationError(
+                {
+                    "body": (
+                        "Add content that remains visible after article sanitization "
+                        "before changing the status to Published."
+                    )
+                }
+            )
 
     @property
     def reading_time_minutes(self):

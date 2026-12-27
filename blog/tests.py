@@ -1,14 +1,18 @@
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import Mock
 
 from django.contrib.auth import get_user_model
 from django.conf import settings
-from django.test import TestCase, override_settings
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from bs4 import BeautifulSoup
 
+from blog.admin import duplicate_as_drafts
+from blog.admin_forms import PostAdminForm
 from blog.models import (
     Comment,
     LearningSeries,
@@ -529,3 +533,188 @@ class TechnicalArticleRenderingTests(TestCase):
         self.assertIn("isBlockedSource", script)
         self.assertIn("source.length > 10000", script)
         self.assertIn("navigator.clipboard.writeText", script)
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class ArticlePublishingAdminTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        user_model = get_user_model()
+        cls.author = user_model.objects.create_user(
+            username="publishing-author",
+            first_name="Publishing",
+            last_name="Author",
+        )
+        cls.admin_user = user_model.objects.create_superuser(
+            username="publishing-admin",
+            email="publishing-admin@example.com",
+            password="test-password-123",
+        )
+
+    def test_admin_preview_uses_public_rendering_and_is_noindex(self):
+        draft = Post.objects.create(
+            title="Private draft preview",
+            slug="private-draft-preview",
+            author=self.author,
+            publish=timezone.now(),
+            status=Post.Status.DRAFT,
+            body="<h2>Draft section</h2><p>Visible in staff preview.</p>",
+        )
+        preview_url = reverse("admin:blog_post_preview", args=[draft.pk])
+
+        self.assertEqual(self.client.get(preview_url).status_code, 302)
+        public_url = reverse(
+            "blog:post_detail",
+            args=[draft.publish.year, draft.publish.month, draft.publish.day, draft.slug],
+        )
+        self.assertEqual(self.client.get(public_url).status_code, 404)
+
+        self.client.force_login(self.admin_user)
+        response = self.client.get(preview_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["X-Robots-Tag"], "noindex, nofollow, noarchive")
+        self.assertContains(response, 'name="robots" content="noindex, nofollow"')
+        self.assertContains(response, "Staff preview")
+        self.assertContains(response, "Visible in staff preview.")
+        self.assertNotContains(response, "Add a comment")
+
+    def test_admin_form_exposes_editor_markdown_import_and_preview_link(self):
+        self.client.force_login(self.admin_user)
+        response = self.client.get(reverse("admin:blog_post_add"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="id_body"')
+        self.assertContains(response, 'id="id_markdown_file"')
+        self.assertContains(response, 'id="id_confirm_markdown_replace"')
+        self.assertContains(response, "Save the article to preview it.")
+        self.assertContains(response, "blog/js/admin-article.js")
+
+    def test_publishing_requires_body_but_empty_drafts_are_valid(self):
+        common_data = {
+            "title": "Article validation",
+            "slug": "article-validation",
+            "author": self.author.pk,
+            "publish": timezone.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "body": "",
+        }
+
+        draft_form = PostAdminForm(data={**common_data, "status": Post.Status.DRAFT})
+        self.assertTrue(draft_form.is_valid(), draft_form.errors)
+
+        published_form = PostAdminForm(
+            data={**common_data, "status": Post.Status.PUBLISHED}
+        )
+        self.assertFalse(published_form.is_valid())
+        self.assertIn("body", published_form.errors)
+
+        script_only_form = PostAdminForm(
+            data={
+                **common_data,
+                "status": Post.Status.PUBLISHED,
+                "body": "<script>alert('not visible after sanitization')</script>",
+            }
+        )
+        self.assertFalse(script_only_form.is_valid())
+        self.assertIn("body", script_only_form.errors)
+
+    def test_markdown_import_supports_code_math_tables_and_replacement_confirmation(self):
+        source = r"""# Admin import fixture
+
+## Objective
+
+Inline math \(L(\theta)\) and inline `loss_fn`.
+
+$$\sum_{i=1}^{n} x_i$$
+
+```python
+print("hello")
+```
+
+| Name | Value |
+| --- | --- |
+| alpha | 1 |
+"""
+        upload = SimpleUploadedFile("article.md", source.encode("utf-8"))
+        form = PostAdminForm(
+            data={
+                "title": "Markdown import",
+                "slug": "markdown-import",
+                "author": self.author.pk,
+                "publish": timezone.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "status": Post.Status.DRAFT,
+                "body": "",
+            },
+            files={"markdown_file": upload},
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        imported_post = form.save()
+        self.assertIn("<h2>Admin import fixture</h2>", imported_post.body)
+        self.assertIn(r"\(L(\theta)\)", imported_post.body)
+        self.assertIn(r"$$\sum_{i=1}^{n} x_i$$", imported_post.body)
+        self.assertIn('class="language-python"', imported_post.body)
+        self.assertIn("<table>", imported_post.body)
+
+        existing = Post.objects.create(
+            title="Existing body",
+            slug="existing-body",
+            author=self.author,
+            publish=timezone.now(),
+            status=Post.Status.DRAFT,
+            body="<p>Keep this unsaved content.</p>",
+        )
+        replacement = SimpleUploadedFile("replacement.md", b"New Markdown body.")
+        replacement_data = {
+            "title": existing.title,
+            "slug": existing.slug,
+            "author": self.author.pk,
+            "publish": existing.publish.strftime("%Y-%m-%d %H:%M:%S"),
+            "status": Post.Status.DRAFT,
+            "body": existing.body,
+        }
+        unconfirmed_form = PostAdminForm(
+            data=replacement_data,
+            files={"markdown_file": replacement},
+            instance=existing,
+        )
+        self.assertFalse(unconfirmed_form.is_valid())
+        self.assertIn("confirm_markdown_replace", unconfirmed_form.errors)
+
+    def test_duplicate_action_creates_a_draft_copy_and_keeps_article_metadata(self):
+        source = Post.objects.create(
+            title="Duplicate source",
+            slug="duplicate-source",
+            author=self.author,
+            publish=timezone.now(),
+            status=Post.Status.PUBLISHED,
+            body="<h2>Section</h2><p>Body</p>",
+            abstract="Summary",
+            seo_title="Search title",
+            seo_description="Search description",
+            github_repository_url="https://github.com/example/repository",
+        )
+        category = PostCategory.objects.create(name="Engineering")
+        tag = PostTag.objects.create(name="Systems")
+        source.categories.add(category)
+        source.tags.add(tag)
+        PostReference.objects.create(
+            post=source,
+            position=1,
+            label="Reference",
+            url="https://example.org/reference",
+        )
+        modeladmin = Mock()
+        request = RequestFactory().post("/admin/blog/post/")
+
+        duplicate_as_drafts(modeladmin, request, Post.objects.filter(pk=source.pk))
+
+        duplicate = Post.objects.get(title="Duplicate source (copy)")
+        self.assertEqual(duplicate.status, Post.Status.DRAFT)
+        self.assertEqual(duplicate.body, source.body)
+        self.assertEqual(duplicate.abstract, source.abstract)
+        self.assertEqual(duplicate.seo_title, source.seo_title)
+        self.assertEqual(list(duplicate.categories.all()), [category])
+        self.assertEqual(list(duplicate.tags.all()), [tag])
+        self.assertEqual(duplicate.references.count(), 1)
+        self.assertFalse(duplicate.series_lessons.exists())
