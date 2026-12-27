@@ -75,11 +75,13 @@ class Post(models.Model):
         "PostCategory",
         blank=True,
         related_name="posts",
+        help_text="Choose broad technical domains. Categories describe the main subject area.",
     )
     tags = models.ManyToManyField(
         "PostTag",
         blank=True,
         related_name="posts",
+        help_text="Choose specific technologies, methods, and concepts covered by the article.",
     )
     related_articles = models.ManyToManyField(
         "self",
@@ -159,7 +161,11 @@ class Post(models.Model):
 
 
 class PostCategory(models.Model):
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(
+        max_length=100,
+        unique=True,
+        help_text="A broad technical domain, such as Retrieval-Augmented Generation.",
+    )
 
     class Meta:
         ordering = ["name"]
@@ -171,7 +177,11 @@ class PostCategory(models.Model):
 
 
 class PostTag(models.Model):
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(
+        max_length=100,
+        unique=True,
+        help_text="A specific technology or concept, such as vector search or LoRA.",
+    )
 
     class Meta:
         ordering = ["name"]
@@ -202,6 +212,31 @@ class LearningSeries(models.Model):
     title = models.CharField(max_length=250)
     slug = models.SlugField(max_length=250, unique=True)
     description = models.TextField(blank=True)
+    learning_objectives = models.TextField(
+        blank=True,
+        help_text="One objective per line. These describe what learners should be able to do.",
+    )
+    prerequisites = models.TextField(
+        blank=True,
+        help_text="One prerequisite per line. Leave empty when the path has no prerequisites.",
+    )
+
+    class Difficulty(models.TextChoices):
+        BEGINNER = "beginner", "Beginner"
+        INTERMEDIATE = "intermediate", "Intermediate"
+        ADVANCED = "advanced", "Advanced"
+
+    difficulty = models.CharField(
+        max_length=20,
+        choices=Difficulty.choices,
+        blank=True,
+        help_text="Optional expected level for the learning path.",
+    )
+    github_repository_url = models.URLField(
+        blank=True,
+        max_length=500,
+        help_text="Optional companion repository for the full learning path.",
+    )
     status = models.CharField(
         max_length=2,
         choices=Status.choices,
@@ -212,14 +247,36 @@ class LearningSeries(models.Model):
 
     class Meta:
         ordering = ["title"]
-        verbose_name = "learning series"
-        verbose_name_plural = "learning series"
+        verbose_name = "learning path"
+        verbose_name_plural = "learning paths"
 
     def __str__(self):
         return self.title
 
     def get_absolute_url(self):
         return reverse("blog:learning_series_detail", args=[self.slug])
+
+    @property
+    def published_lessons(self):
+        cached = getattr(self, "_published_lessons_cache", None)
+        if cached is not None:
+            return cached
+        return list(
+            self.lessons.filter(
+                post__status=Post.Status.PUBLISHED,
+                post__publish__lte=timezone.now(),
+            )
+            .select_related("post")
+            .order_by("position", "pk")
+        )
+
+    @property
+    def total_reading_time_minutes(self):
+        return sum(
+            lesson.post.reading_time_minutes
+            for lesson in self.published_lessons
+            if strip_tags(lesson.post.body or "").strip()
+        )
 
 
 class LearningSeriesLesson(models.Model):
@@ -243,6 +300,8 @@ class LearningSeriesLesson(models.Model):
 
     class Meta:
         ordering = ["position", "pk"]
+        verbose_name = "learning path lesson"
+        verbose_name_plural = "learning path lessons"
         constraints = [
             models.UniqueConstraint(
                 fields=["series", "post"],

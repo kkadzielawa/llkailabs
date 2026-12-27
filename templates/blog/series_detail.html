@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load technical_content %}
 
 {% block title %}{{ series.title }} | LLK AI Labs Learning Path{% endblock %}
 {% block meta_description %}{{ series.description|striptags|default:series.title|truncatechars:160 }}{% endblock %}
@@ -33,24 +34,59 @@
       </nav>
 
       <header class="page-intro">
-        <p class="eyebrow">Learning path · {{ series.published_lessons|length }} lesson{{ series.published_lessons|length|pluralize }}</p>
+        <p class="eyebrow">
+          Learning path · {{ series.published_lessons|length }} lesson{{ series.published_lessons|length|pluralize }}
+          {% if series.total_reading_time_minutes %}· estimated {{ series.total_reading_time_minutes }} min total{% else %}· reading time pending{% endif %}
+        </p>
         <h1>{{ series.title }}</h1>
         {% if series.description %}
           <div class="card-copy">{{ series.description|linebreaks }}</div>
         {% endif %}
       </header>
 
+      {% if series.difficulty or series.prerequisites or series.learning_objectives or series.github_repository_url %}
+        <section class="learning-path-details" aria-label="Learning path details">
+          {% if series.difficulty %}
+            <div>
+              <h2>Difficulty</h2>
+              <p>{{ series.get_difficulty_display }}</p>
+            </div>
+          {% endif %}
+          {% if series.prerequisites %}
+            <div>
+              <h2>Prerequisites</h2>
+              <div>{{ series.prerequisites|linebreaks }}</div>
+            </div>
+          {% endif %}
+          {% if series.learning_objectives %}
+            <div>
+              <h2>Learning objectives</h2>
+              <div>{{ series.learning_objectives|linebreaks }}</div>
+            </div>
+          {% endif %}
+          {% if series.github_repository_url %}
+            <div>
+              <h2>Companion repository</h2>
+              <p><a href="{{ series.github_repository_url }}" rel="noopener noreferrer">View the GitHub repository <span aria-hidden="true">↗</span></a></p>
+            </div>
+          {% endif %}
+        </section>
+      {% endif %}
+
       <div class="stack-lg" aria-label="Lessons">
         {% for lesson in series.published_lessons %}
           <article class="signal-card signal-card-blog">
             <div class="signal-card-header">
+              <span class="meta-chip">Lesson {{ lesson.position }}</span>
               <span class="meta-rail">{{ lesson.post.publish|date:"M d, Y" }}</span>
             </div>
             <h2>{{ lesson.lesson_title }}</h2>
             <p><a href="{{ lesson.post.get_absolute_url }}">{{ lesson.post.title }}</a></p>
-            {% if lesson.post.body %}
+            {% if lesson.post.abstract or lesson.post.seo_description %}
+              <p class="card-copy">{{ lesson.post.abstract|default:lesson.post.seo_description|striptags|truncatewords:35 }}</p>
+            {% elif lesson.post.body %}
               <div class="card-copy">
-                {{ lesson.post.body|striptags|truncatewords:35|linebreaks }}
+                {{ lesson.post.body|article_excerpt:35 }}
               </div>
             {% endif %}
             <a href="{{ lesson.post.get_absolute_url }}" class="text-link">Read lesson</a>

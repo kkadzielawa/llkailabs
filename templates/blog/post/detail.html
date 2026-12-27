@@ -79,13 +79,13 @@
               {% if categories %}
                 <div class="article-taxonomy-group" role="group" aria-label="Categories">
                   <span class="article-taxonomy-label">Categories</span>
-                  {% for category in categories %}<span class="article-taxonomy-chip">{{ category.name }}</span>{% endfor %}
+                  {% for category in categories %}<a class="article-taxonomy-chip" href="{% url 'blog:post_list' %}?category={{ category.pk }}">{{ category.name }}</a>{% endfor %}
                 </div>
               {% endif %}
               {% if tags %}
                 <div class="article-taxonomy-group" role="group" aria-label="Tags">
                   <span class="article-taxonomy-label">Tags</span>
-                  {% for tag in tags %}<span class="article-taxonomy-chip article-tag-chip">{{ tag.name }}</span>{% endfor %}
+                  {% for tag in tags %}<a class="article-taxonomy-chip article-tag-chip" href="{% url 'blog:post_list' %}?tag={{ tag.pk }}">{{ tag.name }}</a>{% endfor %}
                 </div>
               {% endif %}
             </div>
@@ -196,7 +196,30 @@
               </section>
             {% endif %}
 
-            {% if previous_post or next_post %}
+            {% if learning_path_navigation %}
+              <section class="article-support-section article-learning-nav" aria-labelledby="learning-path-navigation-title">
+                <h2 id="learning-path-navigation-title">Continue learning</h2>
+                {% for path_nav in learning_path_navigation %}
+                  <div class="article-learning-nav-path">
+                    <p><a href="{{ path_nav.series.get_absolute_url }}">{{ path_nav.series.title }}</a> · Lesson {{ path_nav.current_lesson.position }} of {{ path_nav.lesson_count }}</p>
+                    <nav class="article-adjacent-nav" aria-label="Previous and next lesson in {{ path_nav.series.title }}">
+                      {% if path_nav.previous_lesson %}
+                        <a class="article-adjacent-link article-adjacent-previous" href="{{ path_nav.previous_lesson.post.get_absolute_url }}" rel="prev">
+                          <span>Previous lesson</span>
+                          <strong>{{ path_nav.previous_lesson.lesson_title }}</strong>
+                        </a>
+                      {% endif %}
+                      {% if path_nav.next_lesson %}
+                        <a class="article-adjacent-link article-adjacent-next" href="{{ path_nav.next_lesson.post.get_absolute_url }}" rel="next">
+                          <span>Next lesson</span>
+                          <strong>{{ path_nav.next_lesson.lesson_title }}</strong>
+                        </a>
+                      {% endif %}
+                    </nav>
+                  </div>
+                {% endfor %}
+              </section>
+            {% elif previous_post or next_post %}
               <nav class="article-adjacent-nav" aria-label="Previous and next articles">
                 {% if previous_post %}
                   <a class="article-adjacent-link article-adjacent-previous" href="{{ previous_post.get_absolute_url }}" rel="prev">
