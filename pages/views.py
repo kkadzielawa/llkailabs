@@ -3,16 +3,75 @@ import logging
 from django.conf import settings
 from django.contrib import messages
 from django.core.mail import EmailMessage
+from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.cache import never_cache
 
+from blog.models import LearningSeries, Post
+
 from .forms import ContactForm
 from .antispam import release_token, reserve_token, submission_limit
 
 logger = logging.getLogger(__name__)
+
+FEATURED_ENGINEERING_PROJECTS = (
+    {
+        "title": "ML Platform Engineering",
+        "kind": "Platform architecture",
+        "description": (
+            "A public study of ML platform systems, with implementation work around "
+            "Kubernetes, GitOps, data services, identity, and operations."
+        ),
+        "stack": "Kubernetes · GitOps · Data infrastructure",
+        "url": "https://github.com/kkadzielawa/ml_platform",
+    },
+    {
+        "title": "LLK Investment Research",
+        "kind": "Publishing systems",
+        "description": (
+            "A Django and PostgreSQL publishing platform for long-form market research, "
+            "deployed with Docker Compose and GitHub Actions."
+        ),
+        "stack": "Django · PostgreSQL · Docker",
+        "url": "https://github.com/kkadzielawa/llkinvestresearch",
+    },
+)
+
+
+def home(request):
+    published_articles = list(
+        Post.published.select_related("author").order_by("-publish")[:6]
+    )
+    published_lesson_filter = Q(lessons__post__status=Post.Status.PUBLISHED)
+    learning_paths = (
+        LearningSeries.objects.filter(
+            status=LearningSeries.Status.PUBLISHED,
+            lessons__post__status=Post.Status.PUBLISHED,
+        )
+        .annotate(
+            published_lesson_count=Count(
+                "lessons",
+                filter=published_lesson_filter,
+                distinct=True,
+            )
+        )
+        .distinct()
+        .order_by("-updated", "title")[:3]
+    )
+
+    return render(
+        request,
+        "home.html",
+        {
+            "featured_articles": published_articles[:2],
+            "recent_articles": published_articles[2:6],
+            "learning_paths": learning_paths,
+            "featured_projects": FEATURED_ENGINEERING_PROJECTS,
+        },
+    )
 
 
 @require_http_methods(["GET", "HEAD"])

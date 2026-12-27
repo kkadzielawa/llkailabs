@@ -1,9 +1,13 @@
+from datetime import timedelta
 from unittest.mock import patch
 
+from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
 from django.core import mail
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
+from blog.models import LearningSeries, LearningSeriesLesson, Post
 from .forms import ContactForm
 from django.urls import reverse
 
@@ -22,7 +26,8 @@ class ContactViewTests(TestCase):
     def test_public_pages_render(self):
         response = self.client.get(reverse("pages:home"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "AI Engineering and Classical Machine Learning")
+        self.assertContains(response, "AI Engineering from First Principles")
+        self.assertContains(response, "Independent technical articles")
         self.assertContains(response, "LLK AI Labs")
         self.assertContains(response, '<link rel="canonical" href="http://localhost:8000/">')
         self.assertContains(response, '"@type": "WebSite"')
@@ -36,6 +41,7 @@ class ContactViewTests(TestCase):
         self.assertContains(response, "Shoot me a message")
         self.assertContains(response, "Messages go directly to Konrad Kadzielawa")
         self.assertContains(response, "person behind LLK AI Labs")
+
 
     def test_robots_txt_points_to_sitemap(self):
         response = self.client.get(reverse("pages:robots_txt"))
@@ -153,3 +159,64 @@ class ContactViewTests(TestCase):
         self.assertContains(response, "could not be delivered", status_code=503)
         messages = [message.message for message in get_messages(response.wsgi_request)]
         self.assertTrue(any("could not be delivered" in message for message in messages))
+
+
+class HomePagePublicationTests(TestCase):
+    def setUp(self):
+        self.author = User.objects.create_user(
+            username="konrad",
+            first_name="Konrad",
+            last_name="Kadzielawa",
+        )
+        now = timezone.now()
+        self.posts = [
+            Post.objects.create(
+                title=f"Technical article {index}",
+                slug=f"technical-article-{index}",
+                author=self.author,
+                publish=now - timedelta(days=index),
+                status=Post.Status.PUBLISHED,
+                body=f"<p>Article body {index}</p>",
+                seo_description=f"An engineering summary for article {index}.",
+            )
+            for index in range(3)
+        ]
+        self.draft = Post.objects.create(
+            title="Unpublished article",
+            slug="unpublished-article",
+            author=self.author,
+            status=Post.Status.DRAFT,
+            body="<p>This draft must stay private.</p>",
+        )
+        self.series = LearningSeries.objects.create(
+            title="LLM Systems from First Principles",
+            slug="llm-systems-first-principles",
+            description="A connected path through language model systems.",
+            status=LearningSeries.Status.PUBLISHED,
+        )
+        LearningSeriesLesson.objects.create(
+            series=self.series,
+            post=self.posts[0],
+            lesson_title="Lesson 1: Model structure",
+            position=1,
+        )
+
+    def test_homepage_shows_publication_sections_and_public_content(self):
+        response = self.client.get(reverse("pages:home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Featured technical articles")
+        self.assertContains(response, "Featured learning paths")
+        self.assertContains(response, "Featured engineering projects")
+        self.assertContains(response, "Recently published articles")
+        self.assertContains(response, "Understand the pieces before scaling the system.")
+        self.assertContains(response, "Technical article 0")
+        self.assertContains(response, "Technical article 1")
+        self.assertContains(response, "Technical article 2")
+        self.assertContains(response, self.series.title)
+        self.assertContains(response, "1 lesson")
+        self.assertNotContains(response, self.draft.title)
+        self.assertContains(response, "https://github.com/kkadzielawa/ml_platform")
+        self.assertContains(response, "https://github.com/kkadzielawa/llkinvestresearch")
+        self.assertContains(response, 'href="#learning-paths"')
+        self.assertContains(response, 'href="#projects"')
