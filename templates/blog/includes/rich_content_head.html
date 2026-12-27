@@ -5,6 +5,20 @@
 >
 <script>
   window.MathJax = {
+    loader: { load: ["ui/safe"] },
+    options: {
+      safeOptions: {
+        allow: { URLs: "safe", classes: "safe", cssIDs: "safe", styles: "safe" },
+        safeProtocols: {
+          http: true,
+          https: true,
+          mailto: true,
+          file: false,
+          javascript: false,
+          data: false
+        }
+      }
+    },
     tex: {
       inlineMath: [["\\(", "\\)"], ["$", "$"]],
       displayMath: [["\\[", "\\]"], ["$$", "$$"]],

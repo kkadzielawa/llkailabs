@@ -1,6 +1,9 @@
+import math
+
 from django.contrib.auth.models import User
 from django.db import models
 from django.urls import reverse
+from django.utils.html import strip_tags
 from django.utils import timezone
 
 
@@ -26,6 +29,47 @@ class Post(models.Model):
             "Optional short, plain-text summary for search and social previews. "
             "Aim for one clear sentence."
         ),
+    )
+    abstract = models.TextField(
+        blank=True,
+        help_text="Optional short article summary shown below the title.",
+    )
+
+    class Difficulty(models.TextChoices):
+        BEGINNER = "beginner", "Beginner"
+        INTERMEDIATE = "intermediate", "Intermediate"
+        ADVANCED = "advanced", "Advanced"
+
+    difficulty = models.CharField(
+        max_length=20,
+        choices=Difficulty.choices,
+        blank=True,
+        help_text="Optional reading level for this article.",
+    )
+    prerequisites = models.TextField(
+        blank=True,
+        help_text="Optional prerequisites; use one item per line.",
+    )
+    github_source_url = models.URLField(
+        blank=True,
+        max_length=500,
+        help_text="Optional link to the article's source code or repository.",
+    )
+    categories = models.ManyToManyField(
+        "PostCategory",
+        blank=True,
+        related_name="posts",
+    )
+    tags = models.ManyToManyField(
+        "PostTag",
+        blank=True,
+        related_name="posts",
+    )
+    related_articles = models.ManyToManyField(
+        "self",
+        blank=True,
+        symmetrical=False,
+        related_name="related_to",
     )
     body = models.TextField(
         blank=True,
@@ -76,6 +120,47 @@ class Post(models.Model):
             "blog:post_detail",
             args=[self.publish.year, self.publish.month, self.publish.day, self.slug],
         )
+
+    @property
+    def reading_time_minutes(self):
+        word_count = len(strip_tags(self.body or "").split())
+        return max(1, math.ceil(word_count / 200))
+
+
+class PostCategory(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "article category"
+        verbose_name_plural = "article categories"
+
+    def __str__(self):
+        return self.name
+
+
+class PostTag(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class PostReference(models.Model):
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="references")
+    position = models.PositiveSmallIntegerField(default=1)
+    label = models.CharField(max_length=300, blank=True)
+    citation = models.TextField(blank=True)
+    url = models.URLField(blank=True, max_length=500)
+
+    class Meta:
+        ordering = ["position", "pk"]
+
+    def __str__(self):
+        return self.label or self.citation or self.url or f"Reference {self.position}"
 
 
 class LearningSeries(models.Model):

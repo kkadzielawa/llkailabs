@@ -1,15 +1,14 @@
 {% extends "base.html" %}
 {% load static %}
-{% load technical_content %}
 
 {% block title %}{{ post.title }} | LLK AI Labs Articles{% endblock %}
-{% block meta_description %}{{ post.seo_description|default:post.title|truncatechars:160 }}{% endblock %}
-{% block meta_keywords %}analytics, data science, sql, python{% endblock %}
+{% block meta_description %}{{ post.seo_description|default:post.abstract|default:post.title|truncatechars:160 }}{% endblock %}
+{% block meta_keywords %}{% for tag in tags %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endblock %}
 {% block og_title %}{{ post.title }}{% endblock %}
-{% block og_description %}{{ post.seo_description|default:post.title|truncatechars:200 }}{% endblock %}
+{% block og_description %}{{ post.seo_description|default:post.abstract|default:post.title|truncatechars:200 }}{% endblock %}
 {% block og_type %}article{% endblock %}
 {% block twitter_title %}{{ post.title }}{% endblock %}
-{% block twitter_description %}{{ post.seo_description|default:post.title|truncatechars:200 }}{% endblock %}
+{% block twitter_description %}{{ post.seo_description|default:post.abstract|default:post.title|truncatechars:200 }}{% endblock %}
 
 {% block structured_data %}
   <script type="application/ld+json">
@@ -17,9 +16,11 @@
       "@context": "https://schema.org",
       "@type": "BlogPosting",
       "headline": "{{ post.title|escapejs }}",
-      "description": "{{ post.seo_description|default:post.title|truncatechars:300|escapejs }}",
+      "description": "{{ post.seo_description|default:post.abstract|default:post.title|truncatechars:300|escapejs }}",
       "datePublished": "{{ post.publish|date:'c' }}",
       "dateModified": "{{ post.updated|date:'c' }}",
+      "timeRequired": "PT{{ post.reading_time_minutes }}M",
+      "keywords": "{% for tag in tags %}{{ tag.name|escapejs }}{% if not forloop.last %}, {% endif %}{% endfor %}",
       "author": {
         "@type": "Person",
         "name": "{{ post.author_display_name|escapejs }}"
@@ -59,34 +60,147 @@
         <span aria-current="page">{{ post.title }}</span>
       </nav>
 
-      <article class="article-card">
-        <header class="article-header">
-          <div>
-            <p class="eyebrow">Article</p>
-            <h1>{{ post.title }}</h1>
-          </div>
-          <aside class="meta-panel">
-            <p><span>Published</span>{{ post.publish|date:"F j, Y" }}</p>
-            <p><span>Author</span>{{ post.author_display_name }}</p>
-            <p><span>Status</span>Published</p>
-          </aside>
+      <article class="article-card article-reading-card">
+        <header class="article-title-block">
+          <p class="eyebrow">Article</p>
+          <h1>{{ post.title }}</h1>
+          {% with post.abstract|default:post.seo_description as article_summary %}
+            {% if article_summary %}<p class="article-abstract">{{ article_summary }}</p>{% endif %}
+          {% endwith %}
+
+          {% if categories or tags %}
+            <div class="article-taxonomy" role="group" aria-label="Article categories and tags">
+              {% if categories %}
+                <div class="article-taxonomy-group" role="group" aria-label="Categories">
+                  <span class="article-taxonomy-label">Categories</span>
+                  {% for category in categories %}<span class="article-taxonomy-chip">{{ category.name }}</span>{% endfor %}
+                </div>
+              {% endif %}
+              {% if tags %}
+                <div class="article-taxonomy-group" role="group" aria-label="Tags">
+                  <span class="article-taxonomy-label">Tags</span>
+                  {% for tag in tags %}<span class="article-taxonomy-chip article-tag-chip">{{ tag.name }}</span>{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          {% endif %}
         </header>
 
+        <dl class="article-meta-grid" aria-label="Article details">
+          <div>
+            <dt>Author</dt>
+            <dd>{{ post.author_display_name }}</dd>
+          </div>
+          <div>
+            <dt>Published</dt>
+            <dd><time datetime="{{ post.publish|date:'c' }}">{{ post.publish|date:"F j, Y" }}</time></dd>
+          </div>
+          <div>
+            <dt>Last updated</dt>
+            <dd><time datetime="{{ post.updated|date:'c' }}">{{ post.updated|date:"F j, Y" }}</time></dd>
+          </div>
+          <div>
+            <dt>Reading time</dt>
+            <dd>{{ post.reading_time_minutes }} min read</dd>
+          </div>
+          {% if post.difficulty %}
+            <div>
+              <dt>Difficulty</dt>
+              <dd>{{ post.get_difficulty_display }}</dd>
+            </div>
+          {% endif %}
+          {% if post.github_source_url %}
+            <div class="article-source-link">
+              <dt>Source</dt>
+              <dd><a href="{{ post.github_source_url }}" rel="noopener noreferrer">GitHub repository <span aria-hidden="true">↗</span></a></dd>
+            </div>
+          {% endif %}
+        </dl>
+
         {% if series_lessons %}
-          <aside class="signal-card" aria-label="Learning path">
-            <p class="eyebrow">Part of a learning path</p>
+          <aside class="article-series-context" aria-label="Learning path">
             {% for lesson in series_lessons %}
               <p>
+                <span class="article-series-kicker">Learning path</span>
                 <a href="{{ lesson.series.get_absolute_url }}">{{ lesson.series.title }}</a>
-                <span aria-hidden="true">·</span>
-                {{ lesson.lesson_title }}
+                <span class="article-lesson-number">Lesson {{ lesson.position }}</span>
               </p>
             {% endfor %}
           </aside>
         {% endif %}
 
-        <div class="rich-copy">
-          {{ post.body|technical_content }}
+        {% if post.prerequisites %}
+          <aside class="article-prerequisites" aria-labelledby="article-prerequisites-title">
+            <h2 id="article-prerequisites-title">Prerequisites</h2>
+            <p>{{ post.prerequisites|linebreaksbr }}</p>
+          </aside>
+        {% endif %}
+
+        <div class="article-reading-layout">
+          {% if table_of_contents %}
+            <aside class="article-toc-panel">
+              <nav class="article-toc" aria-labelledby="article-toc-title">
+                <h2 id="article-toc-title">On this page</h2>
+                <ol>
+                  {% for item in table_of_contents %}
+                    <li class="article-toc-level-{{ item.level }}"><a href="#{{ item.id }}">{{ item.title }}</a></li>
+                  {% endfor %}
+                </ol>
+              </nav>
+            </aside>
+          {% endif %}
+
+          <div class="article-main-column">
+            <div class="rich-copy article-body">
+              {{ article_html }}
+            </div>
+
+            {% if references %}
+              <section class="article-support-section" id="{{ references_anchor_id }}" aria-labelledby="article-references-title">
+                <h2 id="article-references-title">References</h2>
+                <ol class="article-references-list">
+                  {% for reference in references %}
+                    <li>
+                      {% if reference.url %}
+                        <a href="{{ reference.url }}" rel="noopener noreferrer">{{ reference.label|default:reference.url }}</a>
+                      {% elif reference.label %}
+                        <span>{{ reference.label }}</span>
+                      {% endif %}
+                      {% if reference.citation %}<div>{{ reference.citation|linebreaks }}</div>{% endif %}
+                    </li>
+                  {% endfor %}
+                </ol>
+              </section>
+            {% endif %}
+
+            {% if related_articles %}
+              <section class="article-support-section" aria-labelledby="related-articles-title">
+                <h2 id="related-articles-title">Related articles</h2>
+                <ul class="article-related-list">
+                  {% for related_post in related_articles %}
+                    <li><a href="{{ related_post.get_absolute_url }}">{{ related_post.title }}</a></li>
+                  {% endfor %}
+                </ul>
+              </section>
+            {% endif %}
+
+            {% if previous_post or next_post %}
+              <nav class="article-adjacent-nav" aria-label="Previous and next articles">
+                {% if previous_post %}
+                  <a class="article-adjacent-link article-adjacent-previous" href="{{ previous_post.get_absolute_url }}" rel="prev">
+                    <span>Previous article</span>
+                    <strong>{{ previous_post.title }}</strong>
+                  </a>
+                {% endif %}
+                {% if next_post %}
+                  <a class="article-adjacent-link article-adjacent-next" href="{{ next_post.get_absolute_url }}" rel="next">
+                    <span>Next article</span>
+                    <strong>{{ next_post.title }}</strong>
+                  </a>
+                {% endif %}
+              </nav>
+            {% endif %}
+          </div>
         </div>
       </article>
 

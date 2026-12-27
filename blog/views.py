@@ -9,6 +9,43 @@ from pages.antispam import client_ip, private_key, reserve_token, submission_lim
 
 from .forms import CommentForm
 from .models import LearningSeries, LearningSeriesLesson, Post
+from .templatetags.technical_content import prepare_article_content
+
+
+def article_page_context(post_obj):
+    references = list(post_obj.references.all())
+    references_anchor_id = "article-references"
+    article_html, table_of_contents = prepare_article_content(
+        post_obj.body,
+        reserved_ids={references_anchor_id} if references else (),
+    )
+    if references:
+        table_of_contents.append(
+            {"id": references_anchor_id, "title": "References", "level": 2}
+        )
+
+    older_post = Post.published.filter(
+        Q(publish__lt=post_obj.publish)
+        | Q(publish=post_obj.publish, pk__lt=post_obj.pk)
+    ).order_by("-publish", "-pk").first()
+    newer_post = Post.published.filter(
+        Q(publish__gt=post_obj.publish)
+        | Q(publish=post_obj.publish, pk__gt=post_obj.pk)
+    ).order_by("publish", "pk").first()
+
+    return {
+        "article_html": article_html,
+        "table_of_contents": table_of_contents,
+        "references": references,
+        "references_anchor_id": references_anchor_id,
+        "categories": list(post_obj.categories.all()),
+        "tags": list(post_obj.tags.all()),
+        "related_articles": post_obj.related_articles.filter(
+            status=Post.Status.PUBLISHED
+        ).exclude(pk=post_obj.pk).select_related("author").order_by("-publish", "-pk")[:4],
+        "previous_post": older_post,
+        "next_post": newer_post,
+    }
 
 
 def published_series_lessons():
@@ -88,6 +125,7 @@ def post_detail(request, year, month, day, post):
             "comments": comments,
             "form": form,
             "series_lessons": series_lessons,
+            **article_page_context(post_obj),
         },
     )
 
@@ -147,6 +185,7 @@ def post_comment(request, post_id):
             "form": form,
             "comments": comments,
             "series_lessons": series_lessons,
+            **article_page_context(post_obj),
         },
         status=status,
     )
