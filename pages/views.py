@@ -21,7 +21,7 @@ def robots_txt(request):
         "User-agent: *",
         "Allow: /",
         "Disallow: /admin/",
-        "Disallow: /cart/",
+        "Disallow: /summernote/",
         "",
         f"Sitemap: {settings.SITE_URL}/sitemap.xml",
     ]

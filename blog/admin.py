@@ -23,6 +23,22 @@ class PostAdmin(SummernoteModelAdmin):
     raw_id_fields = ["author"]
     date_hierarchy = "publish"
     ordering = ["status", "-publish"]
+    fieldsets = [
+        (
+            None,
+            {"fields": ("title", "slug", "author", "publish", "status", "body")},
+        ),
+        (
+            "Search appearance",
+            {
+                "fields": ("seo_description",),
+                "description": (
+                    "Optional plain-text description used in search and social previews. "
+                    "Write a concise summary of the article."
+                ),
+            },
+        ),
+    ]
     summernote_fields = ("body",)
 
 

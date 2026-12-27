@@ -1,16 +1,36 @@
 {% extends "base.html" %}
 
 {% block title %}{{ series.title }} | LLK AI Labs Learning Series{% endblock %}
-{% block meta_description %}{{ series.description|striptags|truncatewords:30 }}{% endblock %}
+{% block meta_description %}{{ series.description|striptags|default:series.title|truncatechars:160 }}{% endblock %}
 {% block og_title %}{{ series.title }} | LLK AI Labs{% endblock %}
-{% block og_description %}{{ series.description|striptags|truncatewords:25 }}{% endblock %}
+{% block og_description %}{{ series.description|striptags|default:series.title|truncatechars:200 }}{% endblock %}
 {% block twitter_title %}{{ series.title }} | LLK AI Labs{% endblock %}
-{% block twitter_description %}{{ series.description|striptags|truncatewords:25 }}{% endblock %}
+{% block twitter_description %}{{ series.description|striptags|default:series.title|truncatechars:200 }}{% endblock %}
+
+{% block structured_data %}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Home", "item": "{{ site_url }}"},
+        {"@type": "ListItem", "position": 2, "name": "Blog", "item": "{{ site_url }}{% url 'blog:post_list' %}"},
+        {"@type": "ListItem", "position": 3, "name": "{{ series.title|escapejs }}", "item": "{{ site_url }}{{ series.get_absolute_url }}"}
+      ]
+    }
+  </script>
+{% endblock %}
 
 {% block content %}
   <section class="page-section">
     <div class="container article-shell article-shell-wide">
-      <a href="{% url 'blog:post_list' %}" class="button-secondary article-back-link">Back to Blog</a>
+      <nav class="breadcrumbs article-back-link" aria-label="Breadcrumb">
+        <a href="{% url 'pages:home' %}">Home</a>
+        <span aria-hidden="true">/</span>
+        <a href="{% url 'blog:post_list' %}">Blog</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{{ series.title }}</span>
+      </nav>
 
       <header class="page-intro">
         <p class="eyebrow">Learning series · {{ series.published_lessons|length }} lesson{{ series.published_lessons|length|pluralize }}</p>
