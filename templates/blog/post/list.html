@@ -9,6 +9,10 @@
 {% block twitter_title %}LLK AI Labs Blog | AI Engineering and Machine Learning{% endblock %}
 {% block twitter_description %}Read articles about applied AI, AI engineering, classical machine learning, and analytics systems.{% endblock %}
 
+{% block extra_head %}
+  {% include "blog/includes/rich_content_head.html" %}
+{% endblock %}
+
 {% block content %}
   <section class="page-section">
     <div class="container article-shell article-shell-wide">
@@ -57,8 +61,8 @@
               <span class="meta-rail">By {{ post.author_display_name }}</span>
             </div>
             <h2><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h2>
-            <div class="card-copy">
-              {{ post.body|striptags|truncatewords:30|linebreaks }}
+            <div class="card-copy rich-copy blog-post-preview">
+              {{ post.body|truncatewords_html:40 }}
             </div>
             <a href="{{ post.get_absolute_url }}" class="text-link">Open article</a>
           </article>
@@ -73,4 +77,8 @@
       {% include "blog/pagination.html" with page=posts %}
     </div>
   </section>
+{% endblock %}
+
+{% block extra_scripts %}
+  {% include "blog/includes/rich_content_scripts.html" %}
 {% endblock %}

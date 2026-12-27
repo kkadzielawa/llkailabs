@@ -37,34 +37,7 @@
 {% endblock %}
 
 {% block extra_head %}
-  <link
-    rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.13.0/styles/github-dark.min.css"
-  >
-  <script>
-    window.MathJax = {
-      tex: {
-        inlineMath: [["\\(", "\\)"], ["$", "$"]],
-        displayMath: [["\\[", "\\]"], ["$$", "$$"]],
-        processEscapes: true
-      },
-      options: {
-        // Summernote can wrap formulas in inline <code>; keep code inside <pre> protected.
-        skipHtmlTags: { "[-]": ["code"] }
-      },
-      startup: { typeset: false }
-    };
-  </script>
-  <script
-    type="text/javascript"
-    id="MathJax-script"
-    defer
-    src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"
-  ></script>
-  <script
-    defer
-    src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.13.0/highlight.min.js"
-  ></script>
+  {% include "blog/includes/rich_content_head.html" %}
 {% endblock %}
 
 {% block content %}
@@ -133,30 +106,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-  <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const article = document.querySelector(".rich-copy");
-      if (!article) return;
-
-      article.querySelectorAll("pre").forEach((block) => {
-        let code = block.querySelector(":scope > code");
-        if (!code) {
-          code = document.createElement("code");
-          while (block.firstChild) code.appendChild(block.firstChild);
-          block.appendChild(code);
-        }
-
-        const language = [...block.classList].find((name) => name.startsWith("language-"));
-        if (language) code.classList.add(language);
-      });
-
-      if (window.hljs) window.hljs.highlightAll();
-
-      if (window.MathJax?.startup?.promise) {
-        window.MathJax.startup.promise
-          .then(() => window.MathJax.typesetPromise([article]))
-          .catch((error) => console.error("MathJax could not typeset the article.", error));
-      }
-    });
-  </script>
+  {% include "blog/includes/rich_content_scripts.html" %}
 {% endblock %}
