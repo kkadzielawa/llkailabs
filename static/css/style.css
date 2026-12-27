@@ -679,7 +679,9 @@ button[type="submit"]:hover {
 
 .rich-copy h2,
 .rich-copy h3,
-.rich-copy h4 {
+.rich-copy h4,
+.rich-copy h5,
+.rich-copy h6 {
     margin-top: 2rem;
 }
 
@@ -688,12 +690,57 @@ button[type="submit"]:hover {
     font-family: "IBM Plex Mono", "SFMono-Regular", monospace;
 }
 
+.rich-copy code:not(pre code) {
+    padding: 0.12em 0.36em;
+    border: 1px solid rgba(115, 232, 255, 0.12);
+    border-radius: 4px;
+    background: rgba(3, 12, 22, 0.82);
+    color: #d8f7ff;
+    font-size: 0.92em;
+}
+
+.code-block-wrapper {
+    position: relative;
+    max-width: 100%;
+    margin: 1.5rem 0;
+}
+
+.code-copy-button {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.55rem;
+    z-index: 1;
+    min-width: 4.25rem;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid rgba(115, 232, 255, 0.25);
+    border-radius: 5px;
+    background: #0b1724;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+
+.code-copy-button:hover {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    transform: none;
+}
+
 .rich-copy pre {
+    max-width: 100%;
     overflow-x: auto;
+    margin: 0;
     padding: 1rem;
     border-radius: var(--radius-sm);
     background: #06101a;
     border: 1px solid rgba(115, 232, 255, 0.15);
+    scrollbar-width: thin;
+    scrollbar-color: #416174 #06101a;
+}
+
+.rich-copy .code-block-wrapper pre {
+    padding-top: 3rem;
 }
 
 .rich-copy pre > code.hljs {
@@ -701,11 +748,120 @@ button[type="submit"]:hover {
     overflow-x: visible;
     padding: 0;
     background: transparent;
+    white-space: pre;
+}
+
+.rich-copy pre.mermaid {
+    text-align: center;
+    white-space: normal;
+}
+
+.rich-copy pre.mermaid svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+}
+
+.diagram-note {
+    margin: 0.5rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.rich-copy mjx-container[display="true"] {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.25rem 0 0.6rem;
+    scrollbar-width: thin;
+    scrollbar-color: #416174 transparent;
+}
+
+.rich-copy blockquote {
+    margin: 1.5rem 0;
+    padding: 0.9rem 1.2rem;
+    border-left: 3px solid var(--cyan-strong);
+    background: rgba(115, 232, 255, 0.05);
+    color: #c5d4e2;
+}
+
+.rich-copy .callout {
+    margin: 1.5rem 0;
+    padding: 1rem 1.2rem;
+    border: 1px solid #35516a;
+    border-left: 4px solid #72a9c6;
+    border-radius: 6px;
+    background: #0b1724;
+}
+
+.rich-copy .callout::before {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: #a9d9ee;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.rich-copy .callout-info {
+    border-left-color: #63c7e0;
+}
+
+.rich-copy .callout-info::before {
+    content: "Information";
+}
+
+.rich-copy .callout-warning {
+    border-color: #725b32;
+    border-left-color: #e0ae58;
+    background: #211b12;
+}
+
+.rich-copy .callout-warning::before {
+    color: #f1c776;
+    content: "Warning";
+}
+
+.rich-copy .callout-note {
+    border-left-color: #a1a8c4;
+}
+
+.rich-copy .callout-note::before {
+    color: #c8cee4;
+    content: "Note";
+}
+
+.rich-copy figure {
+    margin: 1.75rem 0;
+    text-align: center;
+}
+
+.rich-copy figure img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+}
+
+.rich-copy figcaption {
+    margin-top: 0.65rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.rich-copy .footnotes {
+    margin-top: 2.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(115, 232, 255, 0.16);
+    color: var(--text-muted);
+    font-size: 0.92rem;
 }
 
 .rich-copy table {
-    display: block;
-    overflow-x: auto;
     width: 100%;
     border-collapse: collapse;
     margin: 1.5rem 0;

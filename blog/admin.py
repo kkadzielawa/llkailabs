@@ -26,7 +26,14 @@ class PostAdmin(SummernoteModelAdmin):
     fieldsets = [
         (
             None,
-            {"fields": ("title", "slug", "author", "publish", "status", "body")},
+            {
+                "fields": ("title", "slug", "author", "publish", "status", "body"),
+                "description": (
+                    "Use Inline code and language-specific Code styles in the Style menu. "
+                    "MathJax accepts inline and display TeX; code blocks, Mermaid, callouts, "
+                    "figures, and footnotes are covered in blog/ARTICLE_AUTHORING.md."
+                ),
+            },
         ),
         (
             "Search appearance",

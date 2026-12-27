@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
+{% load technical_content %}
 
 {% block title %}{{ post.title }} | LLK AI Labs Articles{% endblock %}
 {% block meta_description %}{{ post.seo_description|default:post.title|truncatechars:160 }}{% endblock %}
@@ -85,7 +86,7 @@
         {% endif %}
 
         <div class="rich-copy">
-          {{ post.body|safe }}
+          {{ post.body|technical_content }}
         </div>
       </article>
 
