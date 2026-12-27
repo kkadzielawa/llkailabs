@@ -29,7 +29,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-    <link href="{% static 'css/style.css' %}?v=20261226-3" rel="stylesheet">
+    <link href="{% static 'css/style.css' %}?v=20261226-4" rel="stylesheet">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -42,7 +42,7 @@
         ],
         "url": "{{ site_url }}",
         "logo": "{{ site_url }}{% static 'img/logo.jpeg' %}",
-        "description": "LLK AI Labs provides AI engineering, machine learning, analytics, courses, and consulting.",
+        "description": "Independent technical articles, hands-on implementations, and architectural deep dives for AI and software engineers.",
         "sameAs": [
           "https://www.linkedin.com/in/konradkadzielawa/",
           "https://www.youtube.com/channel/UChqPSa40XJxfD2NYq7H9Vsw",
@@ -71,12 +71,24 @@
         >
           Menu
         </button>
-        <nav id="navMenu" class="site-nav" aria-label="Primary">
-          <a href="{% url 'pages:home' %}" class="nav-link{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'home' %} is-active{% endif %}">Home</a>
-          <a href="{% url 'blog:post_list' %}" class="nav-link{% if request.resolver_match.namespace == 'blog' %} is-active{% endif %}">Blog</a>
-          <a href="{% url 'pages:services' %}" class="nav-link{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'services' %} is-active{% endif %}">Services</a>
-          <a href="{% url 'courses:course_list' %}" class="nav-link{% if request.resolver_match.namespace == 'courses' or request.resolver_match.namespace == 'cart' %} is-active{% endif %}">Courses</a>
-          <a href="{% url 'pages:contact' %}" class="nav-link{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'contact' %} is-active{% endif %}">Contact</a>
+        <nav id="navMenu" class="site-nav" aria-label="Primary navigation">
+          <a href="{% url 'pages:home' %}" class="nav-link{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'home' %} is-active{% endif %}"{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>Home</a>
+          <a href="{% url 'blog:post_list' %}" class="nav-link{% if request.resolver_match.namespace == 'blog' and request.resolver_match.url_name != 'learning_series_detail' %} is-active{% endif %}"{% if request.resolver_match.namespace == 'blog' and request.resolver_match.url_name != 'learning_series_detail' %} aria-current="page"{% endif %}>Articles</a>
+          <a href="{% url 'pages:learning_paths' %}" class="nav-link{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'learning_paths' or request.resolver_match.namespace == 'blog' and request.resolver_match.url_name == 'learning_series_detail' %} is-active{% endif %}"{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'learning_paths' or request.resolver_match.namespace == 'blog' and request.resolver_match.url_name == 'learning_series_detail' %} aria-current="page"{% endif %}>Learning Paths</a>
+          <a href="{% url 'pages:projects' %}" class="nav-link{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'projects' %} is-active{% endif %}"{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'projects' %} aria-current="page"{% endif %}>Projects</a>
+          <a href="{% url 'pages:about' %}" class="nav-link{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'about' %} is-active{% endif %}"{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'about' %} aria-current="page"{% endif %}>About</a>
+          <a href="{% url 'pages:contact' %}" class="nav-link{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'contact' %} is-active{% endif %}"{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'contact' %} aria-current="page"{% endif %}>Contact</a>
+          <form class="nav-search" action="{% url 'blog:post_list' %}" method="get" role="search">
+            <label class="visually-hidden" for="nav-search-query">Search articles</label>
+            <input id="nav-search-query" type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search articles">
+            <button type="submit" aria-label="Search articles">
+              <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                <circle cx="10.8" cy="10.8" r="6.4"></circle>
+                <path d="m16 16 4.5 4.5"></path>
+              </svg>
+            </button>
+          </form>
+          <a class="nav-github" href="https://github.com/kkadzielawa" aria-label="LLK AI Labs on GitHub">GitHub <span aria-hidden="true">↗</span></a>
         </nav>
       </div>
     </header>
@@ -98,6 +110,11 @@
     <footer class="site-footer">
       <div class="container footer-shell">
         <p class="footer-copy">© {% now "Y" %} LLK AI Labs</p>
+        <nav class="footer-more" aria-label="Additional pages">
+          <span>More</span>
+          <a href="{% url 'pages:services' %}">Services</a>
+          <a href="{% url 'courses:course_list' %}">Courses</a>
+        </nav>
         <div class="footer-links">
           <a href="https://www.linkedin.com/in/konradkadzielawa/">LinkedIn</a>
           <a href="https://www.youtube.com/channel/UChqPSa40XJxfD2NYq7H9Vsw">YouTube</a>

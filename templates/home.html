@@ -71,7 +71,7 @@
               <a class="publication-card-link" href="{{ post.get_absolute_url }}">Read article <span aria-hidden="true">→</span></a>
             </article>
           {% empty %}
-            <p class="publication-empty">The first articles are in progress. Browse the blog archive for new writing.</p>
+            <p class="publication-empty">The first articles are in progress. Browse Articles for new writing.</p>
           {% endfor %}
         </div>
       </div>
@@ -85,7 +85,7 @@
             <h2 id="learning-paths-title">Featured learning paths</h2>
             <p>Connected lessons that build from core ideas toward working systems.</p>
           </div>
-          <a class="publication-section-link" href="{% url 'blog:post_list' %}#learning-series-heading">All learning paths <span aria-hidden="true">→</span></a>
+          <a class="publication-section-link" href="{% url 'pages:learning_paths' %}">All learning paths <span aria-hidden="true">→</span></a>
         </header>
 
         <div class="publication-grid publication-grid-paths">
@@ -113,6 +113,7 @@
             <h2 id="projects-title">Featured engineering projects</h2>
             <p>Public repositories documenting real architecture and implementation work.</p>
           </div>
+          <a class="publication-section-link" href="{% url 'pages:projects' %}">All projects <span aria-hidden="true">→</span></a>
         </header>
 
         <div class="publication-grid publication-grid-projects">

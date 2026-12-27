@@ -6,6 +6,13 @@ app_name = "pages"
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("learning-paths/", views.learning_paths, name="learning_paths"),
+    path("projects/", views.projects, name="projects"),
+    path(
+        "about/",
+        TemplateView.as_view(template_name="about.html"),
+        name="about",
+    ),
     path(
         "services/",
         TemplateView.as_view(template_name="services.html"),

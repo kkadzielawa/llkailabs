@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Engineering Projects | LLK AI Labs{% endblock %}
+{% block meta_description %}Explore public engineering projects from LLK AI Labs, covering ML platform infrastructure and technical publishing systems.{% endblock %}
+{% block og_title %}Engineering Projects | LLK AI Labs{% endblock %}
+{% block og_description %}Public repositories documenting architecture and implementation work across ML platforms and publishing systems.{% endblock %}
+{% block twitter_title %}Engineering Projects | LLK AI Labs{% endblock %}
+{% block twitter_description %}Public repositories documenting architecture and implementation work across ML platforms and publishing systems.{% endblock %}
+
+{% block content %}
+  <section class="page-section">
+    <div class="container article-shell article-shell-wide">
+      <nav class="breadcrumbs article-back-link" aria-label="Breadcrumb">
+        <a href="{% url 'pages:home' %}">Home</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Projects</span>
+      </nav>
+
+      <header class="page-intro">
+        <p class="eyebrow">Applied systems</p>
+        <h1>Engineering projects</h1>
+        <p>Public repositories with implementation details, architecture decisions, and operational lessons.</p>
+      </header>
+
+      <div class="publication-grid publication-grid-projects">
+        {% for project in featured_projects %}
+          <article class="publication-card publication-project-card">
+            <p class="publication-card-meta">{{ project.kind }}</p>
+            <h2>{{ project.title }}</h2>
+            <p class="publication-card-summary">{{ project.description }}</p>
+            <p class="publication-project-stack">{{ project.stack }}</p>
+            <a class="publication-card-link" href="{{ project.url }}">View repository <span aria-hidden="true">↗</span></a>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endblock %}

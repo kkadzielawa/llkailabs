@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Learning Paths | LLK AI Labs{% endblock %}
+{% block meta_description %}Follow connected LLK AI Labs lessons from foundational concepts through implementation of intelligent systems.{% endblock %}
+{% block og_title %}Learning Paths | LLK AI Labs{% endblock %}
+{% block og_description %}Connected technical lessons from foundations through implementation.{% endblock %}
+{% block og_type %}website{% endblock %}
+{% block twitter_title %}Learning Paths | LLK AI Labs{% endblock %}
+{% block twitter_description %}Connected technical lessons from foundations through implementation.{% endblock %}
+
+{% block content %}
+  <section class="page-section">
+    <div class="container article-shell article-shell-wide">
+      <nav class="breadcrumbs article-back-link" aria-label="Breadcrumb">
+        <a href="{% url 'pages:home' %}">Home</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Learning Paths</span>
+      </nav>
+
+      <header class="page-intro">
+        <p class="eyebrow">Guided study</p>
+        <h1>Learning Paths</h1>
+        <p>Connected lessons that build from core ideas toward working systems.</p>
+      </header>
+
+      <div class="publication-grid publication-grid-paths">
+        {% for path in learning_paths %}
+          <article class="publication-card">
+            <p class="publication-card-meta">{{ path.published_lessons|length }} lesson{{ path.published_lessons|length|pluralize }}</p>
+            <h2><a href="{{ path.get_absolute_url }}">{{ path.title }}</a></h2>
+            {% if path.description %}
+              <p class="publication-card-summary">{{ path.description|striptags|truncatewords:35 }}</p>
+            {% endif %}
+            <a href="{{ path.get_absolute_url }}" class="publication-card-link">View learning path <span aria-hidden="true">→</span></a>
+          </article>
+        {% empty %}
+          <p class="publication-empty">No learning paths are published yet. Check back as new lessons are added.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endblock %}

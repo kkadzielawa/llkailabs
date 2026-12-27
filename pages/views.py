@@ -3,14 +3,14 @@ import logging
 from django.conf import settings
 from django.contrib import messages
 from django.core.mail import EmailMessage
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.http import HttpResponse
 from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.cache import never_cache
 
-from blog.models import LearningSeries, Post
+from blog.models import LearningSeries, LearningSeriesLesson, Post
 
 from .forms import ContactForm
 from .antispam import release_token, reserve_token, submission_limit
@@ -71,6 +71,32 @@ def home(request):
             "learning_paths": learning_paths,
             "featured_projects": FEATURED_ENGINEERING_PROJECTS,
         },
+    )
+
+
+def learning_paths(request):
+    published_lessons = LearningSeriesLesson.objects.filter(
+        post__status=Post.Status.PUBLISHED,
+    ).select_related("post", "post__author", "series").order_by("position")
+    paths = (
+        LearningSeries.objects.filter(
+            status=LearningSeries.Status.PUBLISHED,
+            lessons__post__status=Post.Status.PUBLISHED,
+        )
+        .distinct()
+        .prefetch_related(
+            Prefetch("lessons", queryset=published_lessons, to_attr="published_lessons")
+        )
+        .order_by("-updated", "title")
+    )
+    return render(request, "blog/learning_path_list.html", {"learning_paths": paths})
+
+
+def projects(request):
+    return render(
+        request,
+        "projects.html",
+        {"featured_projects": FEATURED_ENGINEERING_PROJECTS},
     )
 
 
