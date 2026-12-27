@@ -12,7 +12,10 @@ from .templatetags.technical_content import article_html_cleaner
 
 class PublishedManager(models.Manager):
     def get_queryset(self):
-        return super().get_queryset().filter(status=Post.Status.PUBLISHED)
+        return super().get_queryset().filter(
+            status=Post.Status.PUBLISHED,
+            publish__lte=timezone.now(),
+        )
 
 
 class Post(models.Model):

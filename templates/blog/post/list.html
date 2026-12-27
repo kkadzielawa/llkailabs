@@ -52,8 +52,14 @@
               <span class="meta-rail">By {{ post.author_display_name }}</span>
             </div>
             <h2><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h2>
-            <div class="card-copy rich-copy blog-post-preview">
-              {{ post.body|technical_content|truncatewords_html:40 }}
+            <div class="card-copy blog-post-preview">
+              {% if post.abstract %}
+                {{ post.abstract|striptags|truncatewords:40 }}
+              {% elif post.seo_description %}
+                {{ post.seo_description|striptags|truncatewords:40 }}
+              {% else %}
+                {{ post.body|article_excerpt:40 }}
+              {% endif %}
             </div>
             <a href="{{ post.get_absolute_url }}" class="text-link">Open article</a>
           </article>
