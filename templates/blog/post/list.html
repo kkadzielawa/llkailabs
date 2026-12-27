@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}AI Engineering and Machine Learning Blog | LLK AI Labs{% endblock %}
-{% block meta_description %}Read LLK AI Labs articles about applied AI, AI engineering workflows, classical machine learning, Python, SQL, and analytics systems.{% endblock %}
-{% block meta_keywords %}AI engineering blog, applied AI articles, machine learning tutorials, analytics blog, data science articles, python tutorials, sql guides{% endblock %}
-{% block og_title %}LLK AI Labs Blog | AI Engineering and Machine Learning{% endblock %}
-{% block og_description %}Articles about applied AI, AI engineering, classical machine learning, analytics, Python, and SQL.{% endblock %}
+{% block title %}{% if query %}Search: {{ query }} | {% endif %}Articles | LLK AI Labs{% endblock %}
+{% block meta_description %}Independent technical articles about AI engineering, intelligent systems, software architecture, and production infrastructure.{% endblock %}
+{% block meta_keywords %}AI engineering articles, machine learning systems, LLM engineering, software architecture, production AI{% endblock %}
+{% block og_title %}{% if query %}Search: {{ query }} | {% endif %}Articles | LLK AI Labs{% endblock %}
+{% block og_description %}Independent technical articles about AI engineering and intelligent systems.{% endblock %}
 {% block og_type %}blog{% endblock %}
-{% block twitter_title %}LLK AI Labs Blog | AI Engineering and Machine Learning{% endblock %}
-{% block twitter_description %}Read articles about applied AI, AI engineering, classical machine learning, and analytics systems.{% endblock %}
+{% block twitter_title %}{% if query %}Search: {{ query }} | {% endif %}Articles | LLK AI Labs{% endblock %}
+{% block twitter_description %}Independent technical articles about AI engineering and intelligent systems.{% endblock %}
 
 {% block extra_head %}
   {% include "blog/includes/rich_content_head.html" %}
@@ -16,38 +16,28 @@
 {% block content %}
   <section class="page-section">
     <div class="container article-shell article-shell-wide">
-      <div class="page-intro">
-        <p class="eyebrow">Blog</p>
-        <h1>AI Research and Implementation Ideas</h1>
-      </div>
+      <nav class="breadcrumbs article-back-link" aria-label="Breadcrumb">
+        <a href="{% url 'pages:home' %}">Home</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Articles</span>
+      </nav>
 
-      {% if learning_series %}
-        <section class="stack-lg" aria-labelledby="learning-series-heading">
-          <div class="page-intro">
-            <p class="eyebrow">Guided learning</p>
-            <h2 id="learning-series-heading">Learning series</h2>
-            <p>Follow a connected set of articles from the foundations through implementation.</p>
-          </div>
-          <div class="card-grid">
-            {% for series in learning_series %}
-              <article class="signal-card">
-                <p class="meta-chip">{{ series.published_lessons|length }} lesson{{ series.published_lessons|length|pluralize }}</p>
-                <h3><a href="{{ series.get_absolute_url }}">{{ series.title }}</a></h3>
-                {% if series.description %}
-                  <div class="card-copy">{{ series.description|striptags|truncatewords:35|linebreaks }}</div>
-                {% endif %}
-                <a href="{{ series.get_absolute_url }}" class="text-link">View series</a>
-              </article>
-            {% endfor %}
-          </div>
-        </section>
-      {% endif %}
+      <div class="page-intro">
+        <p class="eyebrow">Articles</p>
+        {% if query %}
+          <h1>Search results for “{{ query }}”</h1>
+          <p>Searching published articles by title and content.</p>
+        {% else %}
+          <h1>AI Engineering Articles</h1>
+          <p>Technical explanations, hands-on implementations, and architecture from first principles.</p>
+        {% endif %}
+      </div>
 
       <div class="stack-lg">
         {% for post in posts %}
           <article class="signal-card signal-card-blog{% if post.published_series_lessons %} signal-card-series-child{% endif %}">
             {% if post.published_series_lessons %}
-              <div class="series-post-context" role="group" aria-label="Part of a learning series">
+              <div class="series-post-context" role="group" aria-label="Part of a learning path">
                 {% for lesson in post.published_series_lessons %}
                   <p>
                     <span class="series-post-context-label">Part of</span>
@@ -68,8 +58,14 @@
           </article>
         {% empty %}
           <article class="signal-card">
-            <h2>No posts published yet.</h2>
-            <p>New articles are on the way. Explore courses or get in touch to discuss a topic.</p>
+            {% if query %}
+              <h2>No matching articles</h2>
+              <p>Try a different search phrase or browse all published articles.</p>
+              <a href="{% url 'blog:post_list' %}" class="text-link">Browse all articles</a>
+            {% else %}
+              <h2>No articles published yet.</h2>
+              <p>New articles will appear here as they are published.</p>
+            {% endif %}
           </article>
         {% endfor %}
       </div>

@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from django.views.decorators.cache import never_cache
@@ -26,27 +26,20 @@ def post_list(request):
             to_attr="published_series_lessons",
         )
     )
+    query = request.GET.get("q", "").strip()[:120]
+    if query:
+        post_queryset = post_queryset.filter(
+            Q(title__icontains=query)
+            | Q(body__icontains=query)
+            | Q(seo_description__icontains=query)
+        )
     paginator = Paginator(post_queryset, 2)
     page_number = request.GET.get("page", 1)
     posts = paginator.get_page(page_number)
-    series = (
-        LearningSeries.objects.filter(
-            status=LearningSeries.Status.PUBLISHED,
-            lessons__post__status=Post.Status.PUBLISHED,
-        )
-        .distinct()
-        .prefetch_related(
-            Prefetch(
-                "lessons",
-                queryset=published_series_lessons(),
-                to_attr="published_lessons",
-            )
-        )
-    )
     return render(
         request,
         "blog/post/list.html",
-        {"posts": posts, "learning_series": series},
+        {"posts": posts, "query": query},
     )
 
 

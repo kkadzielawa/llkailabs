@@ -190,6 +190,73 @@ p {
     background: linear-gradient(90deg, var(--cyan), var(--violet));
 }
 
+.nav-search {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: 0.25rem;
+}
+
+.nav-search input {
+    width: 9rem;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0.5rem 0.7rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+}
+
+.nav-search button {
+    display: inline-grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid rgba(115, 232, 255, 0.2);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--cyan);
+    cursor: pointer;
+}
+
+.nav-search button:hover {
+    border-color: var(--cyan);
+    background: rgba(115, 232, 255, 0.08);
+}
+
+.nav-search svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 1.8;
+}
+
+.nav-github {
+    padding: 0.55rem 0.35rem;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.nav-github:hover {
+    color: var(--cyan);
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
 .nav-toggle {
     display: none;
     border: 1px solid rgba(115, 232, 255, 0.24);
@@ -214,13 +281,27 @@ p {
 }
 
 .footer-copy,
-.footer-links a {
+.footer-links a,
+.footer-more a,
+.footer-more span {
     color: var(--text-muted);
 }
 
-.footer-links {
+.footer-links,
+.footer-more {
     display: flex;
+    align-items: center;
     gap: 1rem;
+}
+
+.footer-more {
+    gap: 0.75rem;
+    font-size: 0.9rem;
+}
+
+.footer-more span {
+    color: var(--text);
+    font-weight: 600;
 }
 
 .message-stack {
@@ -653,6 +734,10 @@ button[type="submit"]:hover {
     align-items: start;
 }
 
+.breadcrumbs + .contact-layout {
+    margin-top: 1.25rem;
+}
+
 .console-panel {
     padding: 1.5rem;
 }
@@ -947,7 +1032,7 @@ button:disabled {
     }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1040px) {
     .nav-shell {
         flex-wrap: wrap;
     }
@@ -977,10 +1062,36 @@ button:disabled {
         box-shadow: var(--shadow);
     }
 
+    .site-nav .nav-link {
+        padding: 0.65rem 0.75rem;
+    }
+
+    .site-nav .nav-link.is-active::after {
+        right: auto;
+        bottom: 0.35rem;
+        width: 2.5rem;
+    }
+
+    .nav-search {
+        width: 100%;
+        margin: 0.25rem 0;
+    }
+
+    .nav-search input {
+        flex: 1;
+        width: auto;
+    }
+
+    .nav-github {
+        padding: 0.65rem 0.75rem;
+    }
+
     .site-nav.is-open {
         display: flex;
     }
+}
 
+@media (max-width: 760px) {
     .field-row,
     .cart-card {
         grid-template-columns: 1fr;
@@ -1206,6 +1317,7 @@ button:disabled {
     font-size: 0.82rem;
 }
 
+.publication-card h2,
 .publication-card h3,
 .publication-feed-item h3 {
     margin-bottom: 0.75rem;

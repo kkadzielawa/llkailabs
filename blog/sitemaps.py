@@ -58,7 +58,16 @@ class StaticSitemap(Sitemap):
     protocol = "https"
 
     def items(self):
-        return ["pages:home", "pages:services", "pages:contact", "blog:post_list", "courses:course_list"]
+        return [
+            "pages:home",
+            "pages:about",
+            "pages:projects",
+            "pages:learning_paths",
+            "pages:services",
+            "pages:contact",
+            "blog:post_list",
+            "courses:course_list",
+        ]
 
     def location(self, item):
         return reverse(item)

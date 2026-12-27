@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}{{ post.title }} | LLK AI Labs Blog{% endblock %}
+{% block title %}{{ post.title }} | LLK AI Labs Articles{% endblock %}
 {% block meta_description %}{{ post.seo_description|default:post.title|truncatechars:160 }}{% endblock %}
 {% block meta_keywords %}analytics, data science, sql, python{% endblock %}
 {% block og_title %}{{ post.title }}{% endblock %}
@@ -36,7 +36,7 @@
       "@type": "BreadcrumbList",
       "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Home", "item": "{{ site_url }}"},
-        {"@type": "ListItem", "position": 2, "name": "Blog", "item": "{{ site_url }}{% url 'blog:post_list' %}"},
+        {"@type": "ListItem", "position": 2, "name": "Articles", "item": "{{ site_url }}{% url 'blog:post_list' %}"},
         {"@type": "ListItem", "position": 3, "name": "{{ post.title|escapejs }}", "item": "{{ site_url }}{{ post.get_absolute_url }}"}
       ]
     }
@@ -53,7 +53,7 @@
       <nav class="breadcrumbs article-back-link" aria-label="Breadcrumb">
         <a href="{% url 'pages:home' %}">Home</a>
         <span aria-hidden="true">/</span>
-        <a href="{% url 'blog:post_list' %}">Blog</a>
+        <a href="{% url 'blog:post_list' %}">Articles</a>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{{ post.title }}</span>
       </nav>
@@ -72,8 +72,8 @@
         </header>
 
         {% if series_lessons %}
-          <aside class="signal-card" aria-label="Learning series">
-            <p class="eyebrow">Part of a learning series</p>
+          <aside class="signal-card" aria-label="Learning path">
+            <p class="eyebrow">Part of a learning path</p>
             {% for lesson in series_lessons %}
               <p>
                 <a href="{{ lesson.series.get_absolute_url }}">{{ lesson.series.title }}</a>
