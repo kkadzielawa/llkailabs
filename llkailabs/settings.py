@@ -83,6 +83,20 @@ if not DEBUG and SECRET_KEY in {"django-insecure-llkailabs-dev-key", "replace-me
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", ["localhost", "127.0.0.1"])
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", [])
 SITE_URL = os.getenv("SITE_URL", "http://localhost:8000").rstrip("/")
+ABOUT_AUTHOR_NAME = os.getenv("ABOUT_AUTHOR_NAME", "Konrad Kadzielawa").strip()
+ABOUT_AUTHOR_ROLE = os.getenv("ABOUT_AUTHOR_ROLE", "Senior AI Engineer").strip()
+ABOUT_AUTHOR_ACADEMIC_BACKGROUND = os.getenv(
+    "ABOUT_AUTHOR_ACADEMIC_BACKGROUND",
+    "Mathematical Computer Science and Mathematics",
+).strip()
+ABOUT_AUTHOR_GITHUB_URL = os.getenv(
+    "ABOUT_AUTHOR_GITHUB_URL",
+    "https://github.com/kkadzielawa",
+).strip()
+ABOUT_AUTHOR_LINKEDIN_URL = os.getenv(
+    "ABOUT_AUTHOR_LINKEDIN_URL",
+    "https://www.linkedin.com/in/konradkadzielawa/",
+).strip()
 
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o755
 SITE_ID = 1
