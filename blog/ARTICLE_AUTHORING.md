@@ -4,6 +4,14 @@ Articles use the existing Summernote rich-text editor. An optional Markdown file
 
 Markdown imports support fenced code blocks with language names, tables, lists, and footnotes. The article title lives in the admin Title field; start body sections at `##`. A matching first `# Title` is dropped during import. Imported HTML is sanitized by the same public article allowlist.
 
+## Taxonomy and learning paths
+
+- Assign each article to the broad technical domain categories that best describe its subject. The seeded domains are LLM Internals from First Principles; LLM Training and Fine-Tuning; Retrieval-Augmented Generation; Agentic AI Systems Engineering; Production AI Platforms and Distributed Systems; and Classical Machine Learning and Applied Mathematics.
+- Use tags for narrower technologies and concepts, such as a model architecture, training method, or database.
+- A learning path is an ordered collection of existing articles. In the Learning Paths admin, enter its description, objectives, prerequisites, difficulty, and optional GitHub repository, then add lessons with explicit position numbers.
+- An article can appear in more than one learning path. Only articles with Published status and a publication time that has arrived appear in public path pages and lesson navigation.
+- Publishing a path controls its visibility; it does not indicate that the path is complete. Do not add lesson rows for articles that have not been written.
+
 ## Headings and text
 
 - The article title is the page's `h1`. Start the article body at `h2`, then use `h3` and lower levels in order.

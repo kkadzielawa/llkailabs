@@ -709,6 +709,76 @@ button[type="submit"]:hover {
     border-color: rgba(214, 224, 234, 0.18);
 }
 
+.article-taxonomy-chip:hover,
+.article-taxonomy-chip:focus-visible {
+    color: #f1f6fb;
+    border-color: rgba(115, 232, 255, 0.56);
+}
+
+.article-domain-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1.5rem 0 2rem;
+}
+
+.article-domain-filter a {
+    padding: 0.38rem 0.72rem;
+    border: 1px solid rgba(115, 232, 255, 0.16);
+    border-radius: 999px;
+    color: var(--surface-muted);
+    font-size: 0.82rem;
+}
+
+.article-domain-filter a:hover,
+.article-domain-filter a:focus-visible,
+.article-domain-filter a[aria-current="page"] {
+    border-color: rgba(115, 232, 255, 0.52);
+    color: var(--cyan);
+}
+
+.article-filter-summary {
+    color: var(--surface-muted);
+}
+
+.learning-path-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0 2rem;
+}
+
+.learning-path-details > div {
+    min-width: 0;
+    padding: 1rem 1.15rem;
+    border: 1px solid rgba(115, 232, 255, 0.14);
+    border-radius: var(--radius-sm);
+    background: rgba(115, 232, 255, 0.035);
+}
+
+.learning-path-details h2 {
+    margin: 0 0 0.45rem;
+    color: var(--surface);
+    font-size: 0.95rem;
+}
+
+.learning-path-details p,
+.learning-path-details > div > div > p:last-child {
+    margin-bottom: 0;
+    color: var(--surface-muted);
+}
+
+.article-learning-nav-path > p {
+    margin: 1rem 0 0;
+    color: var(--surface-muted);
+}
+
+.article-learning-nav .article-adjacent-nav {
+    margin-top: 0.75rem;
+    padding-top: 0;
+    border-top: 0;
+}
+
 .article-meta-grid {
     display: flex;
     flex-wrap: wrap;
@@ -1998,6 +2068,10 @@ button:disabled {
     .publication-grid-articles,
     .publication-grid-paths,
     .publication-grid-projects {
+        grid-template-columns: 1fr;
+    }
+
+    .learning-path-details {
         grid-template-columns: 1fr;
     }
 

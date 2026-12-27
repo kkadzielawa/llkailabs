@@ -1,5 +1,6 @@
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
+from django.db.models import Prefetch
 from django.db import transaction
 from django.shortcuts import get_object_or_404, render
 from django.urls import path, reverse
@@ -96,7 +97,7 @@ class PostLearningSeriesLessonInline(admin.TabularInline):
     fk_name = "post"
     extra = 0
     fields = ["series", "position", "lesson_title"]
-    ordering = ["series__title", "position"]
+    ordering = ["series__title", "position", "pk"]
     autocomplete_fields = ["series"]
 
 
@@ -156,8 +157,8 @@ class PostAdmin(SummernoteModelAdmin):
                     "related_articles",
                 ),
                 "description": (
-                    "All fields are optional. Learning path and lesson ordering are managed "
-                    "in the Learning Series admin's lesson rows."
+                    "All fields are optional. Assign this article to one or more learning "
+                    "paths using the ordered lesson rows below."
                 ),
             },
         ),
@@ -235,17 +236,70 @@ class LearningSeriesLessonInline(admin.TabularInline):
     model = LearningSeriesLesson
     extra = 0
     fields = ["position", "lesson_title", "post"]
-    ordering = ["position"]
+    ordering = ["position", "pk"]
     autocomplete_fields = ["post"]
 
 
 @admin.register(LearningSeries)
 class LearningSeriesAdmin(admin.ModelAdmin):
-    list_display = ["title", "slug", "status", "updated"]
+    list_display = [
+        "title",
+        "slug",
+        "status",
+        "lesson_count",
+        "total_reading_time",
+        "updated",
+    ]
     list_filter = ["status", "updated"]
-    search_fields = ["title", "description"]
+    search_fields = ["title", "description", "learning_objectives", "prerequisites"]
     prepopulated_fields = {"slug": ("title",)}
     inlines = [LearningSeriesLessonInline]
+    fieldsets = [
+        (
+            None,
+            {
+                "fields": ("title", "slug", "description", "status"),
+                "description": (
+                    "Draft paths remain private. Publish a path after its description and "
+                    "ordered lessons are ready for readers."
+                ),
+            },
+        ),
+        (
+            "Learning design",
+            {
+                "fields": (
+                    "learning_objectives",
+                    "prerequisites",
+                    "difficulty",
+                    "github_repository_url",
+                )
+            },
+        ),
+    ]
+
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        published_lessons = LearningSeriesLesson.objects.filter(
+            post__status=Post.Status.PUBLISHED,
+            post__publish__lte=timezone.now(),
+        ).select_related("post").order_by("position", "pk")
+        return queryset.prefetch_related(
+            Prefetch(
+                "lessons",
+                queryset=published_lessons,
+                to_attr="_published_lessons_cache",
+            )
+        )
+
+    @admin.display(description="Published lessons")
+    def lesson_count(self, obj):
+        return len(obj.published_lessons)
+
+    @admin.display(description="Estimated reading time")
+    def total_reading_time(self, obj):
+        minutes = obj.total_reading_time_minutes
+        return f"{minutes} min" if minutes else "—"
 
 
 @admin.register(Comment)

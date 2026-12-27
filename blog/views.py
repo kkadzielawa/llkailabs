@@ -9,8 +9,52 @@ from django.views.decorators.cache import never_cache
 from pages.antispam import client_ip, private_key, reserve_token, submission_limit
 
 from .forms import CommentForm
-from .models import LearningSeries, LearningSeriesLesson, Post
+from .models import LearningSeries, LearningSeriesLesson, Post, PostCategory, PostTag
 from .templatetags.technical_content import prepare_article_content
+
+
+def learning_path_navigation(post_obj):
+    current_lessons = list(
+        post_obj.series_lessons.filter(
+            series__status=LearningSeries.Status.PUBLISHED,
+        )
+        .select_related("series", "post")
+        .order_by("series__title", "position", "pk")
+    )
+    if not current_lessons:
+        return []
+
+    series_ids = {lesson.series_id for lesson in current_lessons}
+    lessons_by_series = {}
+    for lesson in published_series_lessons().filter(series_id__in=series_ids).order_by(
+        "series_id", "position", "pk"
+    ):
+        lessons_by_series.setdefault(lesson.series_id, []).append(lesson)
+
+    navigation = []
+    for current in current_lessons:
+        lessons = lessons_by_series.setdefault(current.series_id, [])
+        if all(lesson.pk != current.pk for lesson in lessons):
+            lessons.append(current)
+            lessons.sort(key=lambda lesson: (lesson.position, lesson.pk))
+
+        current_index = next(
+            index for index, lesson in enumerate(lessons) if lesson.pk == current.pk
+        )
+        navigation.append(
+            {
+                "series": current.series,
+                "current_lesson": current,
+                "lesson_count": len(lessons),
+                "previous_lesson": lessons[current_index - 1]
+                if current_index > 0
+                else None,
+                "next_lesson": lessons[current_index + 1]
+                if current_index + 1 < len(lessons)
+                else None,
+            }
+        )
+    return navigation
 
 
 def article_page_context(post_obj):
@@ -47,6 +91,7 @@ def article_page_context(post_obj):
         ).exclude(pk=post_obj.pk).select_related("author").order_by("-publish", "-pk")[:4],
         "previous_post": older_post,
         "next_post": newer_post,
+        "learning_path_navigation": learning_path_navigation(post_obj),
     }
 
 
@@ -67,19 +112,40 @@ def post_list(request):
         )
     )
     query = request.GET.get("q", "").strip()[:120]
+    try:
+        category = PostCategory.objects.get(pk=int(request.GET.get("category", "")))
+    except (TypeError, ValueError, PostCategory.DoesNotExist):
+        category = None
+    try:
+        tag = PostTag.objects.get(pk=int(request.GET.get("tag", "")))
+    except (TypeError, ValueError, PostTag.DoesNotExist):
+        tag = None
+
     if query:
         post_queryset = post_queryset.filter(
             Q(title__icontains=query)
             | Q(body__icontains=query)
             | Q(seo_description__icontains=query)
         )
+    if category:
+        post_queryset = post_queryset.filter(categories=category)
+    if tag:
+        post_queryset = post_queryset.filter(tags=tag)
+
+    categories = PostCategory.objects.order_by("name")
     paginator = Paginator(post_queryset, 2)
     page_number = request.GET.get("page", 1)
     posts = paginator.get_page(page_number)
     return render(
         request,
         "blog/post/list.html",
-        {"posts": posts, "query": query},
+        {
+            "posts": posts,
+            "query": query,
+            "categories": categories,
+            "selected_category": category,
+            "selected_tag": tag,
+        },
     )
 
 
@@ -95,7 +161,7 @@ def learning_series_detail(request, slug):
             Prefetch(
                 "lessons",
                 queryset=published_series_lessons(),
-                to_attr="published_lessons",
+                to_attr="_published_lessons_cache",
             )
         ),
         slug=slug,
