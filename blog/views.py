@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.decorators.cache import never_cache
 
@@ -41,7 +42,8 @@ def article_page_context(post_obj):
         "categories": list(post_obj.categories.all()),
         "tags": list(post_obj.tags.all()),
         "related_articles": post_obj.related_articles.filter(
-            status=Post.Status.PUBLISHED
+            status=Post.Status.PUBLISHED,
+            publish__lte=timezone.now(),
         ).exclude(pk=post_obj.pk).select_related("author").order_by("-publish", "-pk")[:4],
         "previous_post": older_post,
         "next_post": newer_post,
@@ -51,6 +53,7 @@ def article_page_context(post_obj):
 def published_series_lessons():
     return LearningSeriesLesson.objects.filter(
         post__status=Post.Status.PUBLISHED,
+        post__publish__lte=timezone.now(),
         series__status=LearningSeries.Status.PUBLISHED,
     ).select_related("post", "post__author", "series")
 
@@ -85,6 +88,7 @@ def learning_series_detail(request, slug):
         LearningSeries.objects.filter(
             status=LearningSeries.Status.PUBLISHED,
             lessons__post__status=Post.Status.PUBLISHED,
+            lessons__post__publish__lte=timezone.now(),
         )
         .distinct()
         .prefetch_related(

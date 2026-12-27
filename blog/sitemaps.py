@@ -1,5 +1,6 @@
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
+from django.utils import timezone
 from .models import LearningSeries, Post
 from courses.models import Category, Course
 
@@ -34,6 +35,7 @@ class LearningSeriesSitemap(Sitemap):
         return LearningSeries.objects.filter(
             status=LearningSeries.Status.PUBLISHED,
             lessons__post__status=Post.Status.PUBLISHED,
+            lessons__post__publish__lte=timezone.now(),
         ).distinct()
 
     def lastmod(self, obj):

@@ -165,6 +165,36 @@ def technical_content(value):
     return mark_safe(article_html_cleaner().clean(str(value)))
 
 
+_DISPLAY_MATH_RE = re.compile(
+    r"(?s)(?:\\\[.*?\\\]|\\\(.*?\\\)|\\begin\{(equation\*?|align\*?|gather\*?)\}.*?\\end\{\1\}|\$\$.*?\$\$)"
+)
+_INLINE_MATH_RE = re.compile(r"(?<!\\)\$(?!\s).*?(?<!\\)\$")
+
+
+@register.filter(name="article_excerpt")
+def article_excerpt(value, word_limit=40):
+    """Create a plain-text archive excerpt without cutting technical markup."""
+    if value is None:
+        return ""
+
+    soup = BeautifulSoup(article_html_cleaner().clean(str(value)), "html.parser")
+    for element in soup.select("pre, table, figure, script, style, .footnotes"):
+        element.decompose()
+
+    excerpt = soup.get_text(" ", strip=True)
+    excerpt = _DISPLAY_MATH_RE.sub(" ", excerpt)
+    excerpt = _INLINE_MATH_RE.sub(" ", excerpt)
+    excerpt = re.sub(r"\s+", " ", excerpt).strip()
+    words = excerpt.split()
+    try:
+        limit = max(1, int(word_limit))
+    except (TypeError, ValueError):
+        limit = 40
+    if len(words) > limit:
+        excerpt = " ".join(words[:limit]) + "…"
+    return excerpt
+
+
 def prepare_article_content(value, reserved_ids=()):
     """Sanitize article HTML and add stable anchors for its section headings."""
     cleaned = article_html_cleaner().clean(str(value or ""))

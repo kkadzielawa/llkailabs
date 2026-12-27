@@ -277,6 +277,88 @@ class BlogModelAndViewTests(TestCase):
         )
         self.assertEqual(response.status_code, 404)
 
+    def test_future_published_post_is_not_public_or_indexed(self):
+        scheduled_post = Post.objects.create(
+            title="Scheduled article",
+            slug="scheduled-article",
+            author=self.author,
+            body="<p>This must remain unpublished until its date.</p>",
+            status=Post.Status.PUBLISHED,
+            publish=timezone.now() + timedelta(days=2),
+        )
+
+        self.assertFalse(Post.published.filter(pk=scheduled_post.pk).exists())
+        self.assertNotContains(self.client.get(reverse("blog:post_list")), scheduled_post.title)
+        response = self.client.get(
+            reverse(
+                "blog:post_detail",
+                args=[
+                    scheduled_post.publish.year,
+                    scheduled_post.publish.month,
+                    scheduled_post.publish.day,
+                    scheduled_post.slug,
+                ],
+            )
+        )
+        self.assertEqual(response.status_code, 404)
+
+        sitemap = self.client.get(reverse("django.contrib.sitemaps.views.sitemap"))
+        self.assertNotIn(scheduled_post.slug, sitemap.content.decode())
+
+    def test_learning_path_links_filter_scheduled_lessons_and_keep_lesson_order(self):
+        series = LearningSeries.objects.create(
+            title="Published learning path",
+            slug="published-learning-path",
+            status=LearningSeries.Status.PUBLISHED,
+        )
+        first = Post.objects.create(
+            title="First lesson article",
+            slug="first-lesson-article",
+            author=self.author,
+            body="<p>First lesson body.</p>",
+            status=Post.Status.PUBLISHED,
+            publish=timezone.now() - timedelta(days=1),
+        )
+        scheduled = Post.objects.create(
+            title="Scheduled lesson article",
+            slug="scheduled-lesson-article",
+            author=self.author,
+            body="<p>Future lesson body.</p>",
+            status=Post.Status.PUBLISHED,
+            publish=timezone.now() + timedelta(days=1),
+        )
+        LearningSeriesLesson.objects.create(
+            series=series,
+            post=self.published_post,
+            lesson_title="Lesson 2",
+            position=2,
+        )
+        LearningSeriesLesson.objects.create(
+            series=series,
+            post=first,
+            lesson_title="Lesson 1",
+            position=1,
+        )
+        LearningSeriesLesson.objects.create(
+            series=series,
+            post=scheduled,
+            lesson_title="Lesson 3",
+            position=3,
+        )
+
+        response = self.client.get(series.get_absolute_url())
+
+        self.assertEqual(response.status_code, 200)
+        page = BeautifulSoup(response.content, "html.parser")
+        lesson_titles = [
+            heading.get_text(strip=True)
+            for heading in page.select(".signal-card-blog h2")
+        ]
+        self.assertEqual(lesson_titles, ["Lesson 1", "Lesson 2"])
+        self.assertNotContains(response, scheduled.title)
+        for post in (first, self.published_post):
+            self.assertEqual(self.client.get(post.get_absolute_url()).status_code, 200)
+
     def test_sitemap_only_lists_public_records(self):
         response = self.client.get(reverse("django.contrib.sitemaps.views.sitemap"))
         self.assertEqual(response.status_code, 200)
@@ -525,6 +607,41 @@ class TechnicalArticleRenderingTests(TestCase):
             self.assertIsNone(preview.select_one('[href^="javascript:"], [src^="javascript:"]'))
             self.assertNotIn("onerror", str(preview))
 
+    def test_article_archive_excerpt_does_not_cut_or_show_rich_markup(self):
+        post = Post.objects.create(
+            title="Archive excerpt rendering",
+            slug="archive-excerpt-rendering",
+            author=self.author,
+            publish=timezone.now(),
+            status=Post.Status.PUBLISHED,
+            body=r"""
+                <p>Start with the input representation before tracing the model behavior.</p>
+                <pre class="language-python"><code class="language-python">class Node(self):
+    return "implementation only"</code></pre>
+                <p>The output follows from the objective \(L(\theta)\) and the measured state.</p>
+                <div>$$x^2 + y^2 = z^2$$</div>
+                <table><tr><td>Hidden table cell</td></tr></table>
+            """,
+        )
+
+        response = self.client.get(reverse("blog:post_list"))
+
+        self.assertEqual(response.status_code, 200)
+        page = BeautifulSoup(response.content, "html.parser")
+        card = page.select_one(f'a[href="{post.get_absolute_url()}"]')
+        self.assertIsNotNone(card)
+        excerpt = card.find_parent("article").select_one(".blog-post-preview")
+        self.assertIsNotNone(excerpt)
+        self.assertIn("Start with the input representation", excerpt.get_text(" ", strip=True))
+        self.assertIn("The output follows from the objective", excerpt.get_text(" ", strip=True))
+        self.assertNotIn("class Node(self)", excerpt.get_text(" ", strip=True))
+        self.assertNotIn("implementation only", excerpt.get_text(" ", strip=True))
+        self.assertNotIn("Hidden table cell", excerpt.get_text(" ", strip=True))
+        self.assertNotIn("L(\\theta)", excerpt.get_text(" ", strip=True))
+        self.assertNotIn("$$", excerpt.get_text(" ", strip=True))
+        self.assertIsNone(excerpt.find("pre"))
+        self.assertIsNone(excerpt.find("table"))
+
     def test_rich_content_enhancements_keep_mermaid_in_strict_mode(self):
         script_path = Path(settings.BASE_DIR) / "static" / "js" / "blog-rich-content.js"
         script = script_path.read_text(encoding="utf-8")
@@ -578,6 +695,39 @@ class ArticlePublishingAdminTests(TestCase):
         self.assertContains(response, "Staff preview")
         self.assertContains(response, "Visible in staff preview.")
         self.assertNotContains(response, "Add a comment")
+
+    def test_published_admin_preview_matches_public_article_body(self):
+        published = Post.objects.create(
+            title="Preview and public parity",
+            slug="preview-and-public-parity",
+            author=self.author,
+            publish=timezone.now() - timedelta(minutes=1),
+            status=Post.Status.PUBLISHED,
+            abstract="A short technical summary.",
+            body=(
+                "<h2>Server rendered section</h2>"
+                "<p>Read the equation \\(x^2\\) alongside this Python example.</p>"
+                '<pre class="language-python"><code class="language-python">x = 2</code></pre>'
+            ),
+        )
+        self.client.force_login(self.admin_user)
+
+        public_response = self.client.get(published.get_absolute_url())
+        preview_response = self.client.get(
+            reverse("admin:blog_post_preview", args=[published.pk])
+        )
+
+        self.assertEqual(public_response.status_code, 200)
+        self.assertEqual(preview_response.status_code, 200)
+        public_article = BeautifulSoup(public_response.content, "html.parser").select_one(
+            ".article-body"
+        )
+        preview_article = BeautifulSoup(preview_response.content, "html.parser").select_one(
+            ".article-body"
+        )
+        self.assertEqual(str(public_article), str(preview_article))
+        self.assertIn("x^2", public_article.get_text())
+        self.assertIsNotNone(public_article.select_one("pre.language-python code"))
 
     def test_admin_form_exposes_editor_markdown_import_and_preview_link(self):
         self.client.force_login(self.admin_user)

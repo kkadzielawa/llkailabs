@@ -7,6 +7,7 @@ from django.db.models import Count, Prefetch, Q
 from django.http import HttpResponse
 from django.shortcuts import render, redirect
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.cache import never_cache
 
@@ -45,11 +46,15 @@ def home(request):
     published_articles = list(
         Post.published.select_related("author").order_by("-publish")[:6]
     )
-    published_lesson_filter = Q(lessons__post__status=Post.Status.PUBLISHED)
+    published_lesson_filter = Q(
+        lessons__post__status=Post.Status.PUBLISHED,
+        lessons__post__publish__lte=timezone.now(),
+    )
     learning_paths = (
         LearningSeries.objects.filter(
             status=LearningSeries.Status.PUBLISHED,
             lessons__post__status=Post.Status.PUBLISHED,
+            lessons__post__publish__lte=timezone.now(),
         )
         .annotate(
             published_lesson_count=Count(
@@ -77,11 +82,13 @@ def home(request):
 def learning_paths(request):
     published_lessons = LearningSeriesLesson.objects.filter(
         post__status=Post.Status.PUBLISHED,
+        post__publish__lte=timezone.now(),
     ).select_related("post", "post__author", "series").order_by("position")
     paths = (
         LearningSeries.objects.filter(
             status=LearningSeries.Status.PUBLISHED,
             lessons__post__status=Post.Status.PUBLISHED,
+            lessons__post__publish__lte=timezone.now(),
         )
         .distinct()
         .prefetch_related(
