@@ -91,7 +91,11 @@
         <div class="publication-grid publication-grid-paths">
           {% for path in learning_paths %}
             <article class="publication-card">
-              <p class="publication-card-meta">{{ path.published_lesson_count }} lesson{{ path.published_lesson_count|pluralize }}</p>
+              <p class="publication-card-meta">
+                {{ path.published_lesson_count }} lesson{{ path.published_lesson_count|pluralize }}
+                {% if path.total_reading_time_minutes %}· estimated {{ path.total_reading_time_minutes }} min{% else %}· reading time pending{% endif %}
+                {% if path.difficulty %}· {{ path.get_difficulty_display }}{% endif %}
+              </p>
               <h3><a href="{{ path.get_absolute_url }}">{{ path.title }}</a></h3>
               {% if path.description %}
                 <p class="publication-card-summary">{{ path.description|striptags|truncatewords:28 }}</p>

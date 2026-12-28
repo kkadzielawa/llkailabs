@@ -34,6 +34,22 @@
         {% endif %}
       </div>
 
+      {% if categories %}
+        <nav class="article-domain-filter" aria-label="Filter articles by technical domain">
+          <a href="{% url 'blog:post_list' %}{% if query %}?q={{ query|urlencode }}{% endif %}"{% if not selected_category %} aria-current="page"{% endif %}>All domains</a>
+          {% for category in categories %}
+            <a href="{% url 'blog:post_list' %}?category={{ category.pk }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"{% if selected_category.pk == category.pk %} aria-current="page"{% endif %}>{{ category.name }}</a>
+          {% endfor %}
+        </nav>
+      {% endif %}
+
+      {% if selected_category or selected_tag %}
+        <p class="article-filter-summary">
+          Showing articles{% if selected_category %} in <strong>{{ selected_category.name }}</strong>{% endif %}{% if selected_tag %} tagged <strong>{{ selected_tag.name }}</strong>{% endif %}.
+          <a href="{% url 'blog:post_list' %}{% if query %}?q={{ query|urlencode }}{% endif %}">Clear filters</a>
+        </p>
+      {% endif %}
+
       <div class="stack-lg">
         {% for post in posts %}
           <article class="signal-card signal-card-blog{% if post.published_series_lessons %} signal-card-series-child{% endif %}">
@@ -68,6 +84,10 @@
             {% if query %}
               <h2>No matching articles</h2>
               <p>Try a different search phrase or browse all published articles.</p>
+              <a href="{% url 'blog:post_list' %}" class="text-link">Browse all articles</a>
+            {% elif selected_category or selected_tag %}
+              <h2>No published articles in this domain yet</h2>
+              <p>Articles will appear here when they are assigned to this technical domain.</p>
               <a href="{% url 'blog:post_list' %}" class="text-link">Browse all articles</a>
             {% else %}
               <h2>No articles published yet.</h2>

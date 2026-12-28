@@ -64,6 +64,20 @@ def home(request):
             )
         )
         .distinct()
+        .prefetch_related(
+            Prefetch(
+                "lessons",
+                queryset=(
+                    LearningSeriesLesson.objects.filter(
+                        post__status=Post.Status.PUBLISHED,
+                        post__publish__lte=timezone.now(),
+                    )
+                    .select_related("post")
+                    .order_by("position", "pk")
+                ),
+                to_attr="_published_lessons_cache",
+            )
+        )
         .order_by("-updated", "title")[:3]
     )
 
@@ -83,7 +97,7 @@ def learning_paths(request):
     published_lessons = LearningSeriesLesson.objects.filter(
         post__status=Post.Status.PUBLISHED,
         post__publish__lte=timezone.now(),
-    ).select_related("post", "post__author", "series").order_by("position")
+    ).select_related("post", "post__author", "series").order_by("position", "pk")
     paths = (
         LearningSeries.objects.filter(
             status=LearningSeries.Status.PUBLISHED,
@@ -92,7 +106,11 @@ def learning_paths(request):
         )
         .distinct()
         .prefetch_related(
-            Prefetch("lessons", queryset=published_lessons, to_attr="published_lessons")
+            Prefetch(
+                "lessons",
+                queryset=published_lessons,
+                to_attr="_published_lessons_cache",
+            )
         )
         .order_by("-updated", "title")
     )

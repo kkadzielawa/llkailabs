@@ -9,7 +9,7 @@ from django.views.decorators.cache import never_cache
 from pages.antispam import client_ip, private_key, reserve_token, submission_limit
 
 from .forms import CommentForm
-from .models import LearningSeries, LearningSeriesLesson, Post
+from .models import LearningSeries, LearningSeriesLesson, Post, PostCategory, PostTag
 from .templatetags.technical_content import prepare_article_content
 
 
@@ -114,19 +114,40 @@ def post_list(request):
         )
     )
     query = request.GET.get("q", "").strip()[:120]
+    try:
+        category = PostCategory.objects.get(pk=int(request.GET.get("category", "")))
+    except (TypeError, ValueError, PostCategory.DoesNotExist):
+        category = None
+    try:
+        tag = PostTag.objects.get(pk=int(request.GET.get("tag", "")))
+    except (TypeError, ValueError, PostTag.DoesNotExist):
+        tag = None
+
     if query:
         post_queryset = post_queryset.filter(
             Q(title__icontains=query)
             | Q(body__icontains=query)
             | Q(seo_description__icontains=query)
         )
+    if category:
+        post_queryset = post_queryset.filter(categories=category)
+    if tag:
+        post_queryset = post_queryset.filter(tags=tag)
+
+    categories = PostCategory.objects.order_by("name")
     paginator = Paginator(post_queryset, 2)
     page_number = request.GET.get("page", 1)
     posts = paginator.get_page(page_number)
     return render(
         request,
         "blog/post/list.html",
-        {"posts": posts, "query": query},
+        {
+            "posts": posts,
+            "query": query,
+            "categories": categories,
+            "selected_category": category,
+            "selected_tag": tag,
+        },
     )
 
 
@@ -142,7 +163,7 @@ def learning_series_detail(request, slug):
             Prefetch(
                 "lessons",
                 queryset=published_series_lessons(),
-                to_attr="published_lessons",
+                to_attr="_published_lessons_cache",
             )
         ),
         slug=slug,
