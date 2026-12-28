@@ -41,21 +41,23 @@ def learning_path_navigation(post_obj):
         current_index = next(
             index for index, lesson in enumerate(lessons) if lesson.pk == current.pk
         )
-        navigation.append(
-            {
-                "series": current.series,
-                "current_lesson": current,
-                "lesson_count": len(lessons),
-                "previous_lesson": lessons[current_index - 1]
-                if current_index > 0
-                else None,
-                "next_lesson": lessons[current_index + 1]
-                if current_index + 1 < len(lessons)
-                else None,
-            }
+        previous_lesson = lessons[current_index - 1] if current_index > 0 else None
+        next_lesson = (
+            lessons[current_index + 1]
+            if current_index + 1 < len(lessons)
+            else None
         )
+        if previous_lesson or next_lesson:
+            navigation.append(
+                {
+                    "series": current.series,
+                    "current_lesson": current,
+                    "lesson_count": len(lessons),
+                    "previous_lesson": previous_lesson,
+                    "next_lesson": next_lesson,
+                }
+            )
     return navigation
-
 
 def article_page_context(post_obj):
     references = list(post_obj.references.all())
