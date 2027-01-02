@@ -9,6 +9,7 @@
 {% block og_type %}blog{% endblock %}
 {% block twitter_title %}{% if query %}Search: {{ query }} | {% endif %}Articles | LLK AI Labs{% endblock %}
 {% block twitter_description %}Independent technical articles about AI engineering and intelligent systems.{% endblock %}
+{% block robots_meta %}{% if filters_active or posts.number > 1 %}noindex, follow{% else %}index, follow{% endif %}{% endblock %}
 
 {% block extra_head %}
   {% include "blog/includes/rich_content_head.html" %}
@@ -27,48 +28,97 @@
         <p class="eyebrow">Articles</p>
         {% if query %}
           <h1>Search results for “{{ query }}”</h1>
-          <p>Searching published articles by title and content.</p>
+          <p>Search published articles, then narrow the results by technical domain, difficulty, tags, or learning path.</p>
         {% else %}
-          <h1>AI Engineering Articles</h1>
-          <p>Technical explanations, hands-on implementations, and architecture from first principles.</p>
+          <h1>Technical article library</h1>
+          <p>Browse practical explanations, implementations, and architecture from first principles. Use the filters to find a useful starting point.</p>
         {% endif %}
       </div>
 
-      {% if categories %}
-        <nav class="article-domain-filter" aria-label="Filter articles by technical domain">
-          <a href="{% url 'blog:post_list' %}{% if query %}?q={{ query|urlencode }}{% endif %}"{% if not selected_category %} aria-current="page"{% endif %}>All domains</a>
-          {% for category in categories %}
-            <a href="{% url 'blog:post_list' %}?category={{ category.pk }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"{% if selected_category.pk == category.pk %} aria-current="page"{% endif %}>{{ category.name }}</a>
-          {% endfor %}
-        </nav>
-      {% endif %}
-
-      {% if selected_category or selected_tag %}
-        <p class="article-filter-summary">
-          Showing articles{% if selected_category %} in <strong>{{ selected_category.name }}</strong>{% endif %}{% if selected_tag %} tagged <strong>{{ selected_tag.name }}</strong>{% endif %}.
-          <a href="{% url 'blog:post_list' %}{% if query %}?q={{ query|urlencode }}{% endif %}">Clear filters</a>
-        </p>
-      {% endif %}
-
-      <div class="stack-lg">
-        {% for post in posts %}
-          <article class="signal-card signal-card-blog{% if post.published_series_lessons %} signal-card-series-child{% endif %}">
-            {% if post.published_series_lessons %}
-              <div class="series-post-context" role="group" aria-label="Part of a learning path">
-                {% for lesson in post.published_series_lessons %}
-                  <p>
-                    <span class="series-post-context-label">Part of</span>
-                    <a href="{{ lesson.series.get_absolute_url }}">{{ lesson.series.title }}</a>
-                  </p>
-                {% endfor %}
-              </div>
-            {% endif %}
-            <div class="signal-card-header">
-              <span class="meta-chip">{{ post.publish|date:"M d, Y" }}</span>
-              <span class="meta-rail">By {{ post.author_display_name }}</span>
+      <section class="article-library-controls" aria-labelledby="article-filters-title">
+        <h2 id="article-filters-title">Find an article</h2>
+        <form class="article-filter-form" action="{% url 'blog:post_list' %}" method="get">
+          <div class="article-filter-grid">
+            <div class="field-group">
+              <label for="article-search">Search</label>
+              <input id="article-search" type="search" name="q" value="{{ query }}" maxlength="120" placeholder="Titles and article text">
             </div>
-            <h2><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h2>
-            <div class="card-copy blog-post-preview">
+            <div class="field-group">
+              <label for="article-category">Technical category</label>
+              <select id="article-category" name="category">
+                <option value="">All categories</option>
+                {% for category in categories %}
+                  <option value="{{ category.pk }}"{% if selected_category and selected_category.pk == category.pk %} selected{% endif %}>{{ category.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="article-tag">Tag</label>
+              <select id="article-tag" name="tag">
+                <option value="">All tags</option>
+                {% for tag in tags %}
+                  <option value="{{ tag.pk }}"{% if selected_tag and selected_tag.pk == tag.pk %} selected{% endif %}>{{ tag.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="article-difficulty">Difficulty</label>
+              <select id="article-difficulty" name="difficulty">
+                <option value="">All levels</option>
+                {% for difficulty_value, difficulty_label in difficulty_options %}
+                  <option value="{{ difficulty_value }}"{% if selected_difficulty == difficulty_value %} selected{% endif %}>{{ difficulty_label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="article-learning-path">Learning path</label>
+              <select id="article-learning-path" name="learning_path">
+                <option value="">All learning paths</option>
+                {% for learning_path in learning_paths %}
+                  <option value="{{ learning_path.slug }}"{% if selected_learning_path and selected_learning_path.pk == learning_path.pk %} selected{% endif %}>{{ learning_path.title }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="article-sort">Sort by</label>
+              <select id="article-sort" name="sort">
+                {% for sort_value, sort_label in sort_options %}
+                  <option value="{{ sort_value }}"{% if selected_sort == sort_value %} selected{% endif %}>{{ sort_label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="article-filter-actions">
+            <button class="button-primary" type="submit">Apply filters</button>
+            <a class="button-secondary" href="{% url 'blog:post_list' %}">Reset filters</a>
+          </div>
+        </form>
+      </section>
+
+      <p class="article-results-summary" aria-live="polite">
+        {% if posts.paginator.count %}
+          Showing {{ posts.start_index }}–{{ posts.end_index }} of {{ posts.paginator.count }} article{{ posts.paginator.count|pluralize }}.
+        {% else %}
+          No articles found.
+        {% endif %}
+      </p>
+
+      <div class="article-library-list">
+        {% for post in posts %}
+          <article class="signal-card article-library-card{% if post.published_series_lessons %} signal-card-series-child{% endif %}">
+            <div class="article-library-card-heading">
+              <div>
+                <h2><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h2>
+                <p class="article-library-author">By {{ post.author_display_name }}</p>
+              </div>
+              <div class="article-library-dates">
+                <time class="article-publication-date" datetime="{{ post.publish|date:'c' }}">Published {{ post.publish|date:"M j, Y" }}</time>
+                {% if selected_sort == "updated" %}
+                  <time class="article-updated-date" datetime="{{ post.updated|date:'c' }}">Updated {{ post.updated|date:"M j, Y" }}</time>
+                {% endif %}
+              </div>
+            </div>
+            <div class="card-copy blog-post-preview article-library-description">
               {% if post.abstract %}
                 {{ post.abstract|striptags|truncatewords:40 }}
               {% elif post.seo_description %}
@@ -77,18 +127,47 @@
                 {{ post.body|article_excerpt:40 }}
               {% endif %}
             </div>
-            <a href="{{ post.get_absolute_url }}" class="text-link">Open article</a>
+            <dl class="article-library-facts">
+              <div>
+                <dt>Category</dt>
+                <dd>
+                  {% for category in post.categories.all %}{{ category.name }}{% if not forloop.last %}, {% endif %}{% empty %}Uncategorized{% endfor %}
+                </dd>
+              </div>
+              <div>
+                <dt>Difficulty</dt>
+                <dd>{% if post.difficulty %}{{ post.get_difficulty_display }}{% else %}Not specified{% endif %}</dd>
+              </div>
+              <div>
+                <dt>Reading time</dt>
+                <dd>{{ post.reading_time_minutes }} min</dd>
+              </div>
+            </dl>
+            {% with lessons=post.published_series_lessons %}
+              {% if lessons %}
+                <div class="article-library-paths">
+                  <span class="article-library-label">Learning path{% if lessons|length != 1 %}s{% endif %}</span>
+                  {% for lesson in lessons %}
+                    <a href="{{ lesson.series.get_absolute_url }}">{{ lesson.series.title }}</a>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            {% endwith %}
+            {% with post_tags=post.tags.all %}
+              {% if post_tags %}
+                <div class="article-library-tags">
+                  <span class="article-library-label">Tags</span>
+                  {% for tag in post_tags %}<span class="article-taxonomy-chip article-tag-chip">{{ tag.name }}</span>{% endfor %}
+                </div>
+              {% endif %}
+            {% endwith %}
           </article>
         {% empty %}
-          <article class="signal-card">
-            {% if query %}
-              <h2>No matching articles</h2>
-              <p>Try a different search phrase or browse all published articles.</p>
-              <a href="{% url 'blog:post_list' %}" class="text-link">Browse all articles</a>
-            {% elif selected_category or selected_tag %}
-              <h2>No published articles in this domain yet</h2>
-              <p>Articles will appear here when they are assigned to this technical domain.</p>
-              <a href="{% url 'blog:post_list' %}" class="text-link">Browse all articles</a>
+          <article class="signal-card article-library-empty">
+            {% if filters_active %}
+              <h2>No articles match these filters</h2>
+              <p>Try removing a filter or changing your search to see more technical articles.</p>
+              <a href="{% url 'blog:post_list' %}" class="text-link">Reset filters and browse all articles</a>
             {% else %}
               <h2>No articles published yet.</h2>
               <p>New articles will appear here as they are published.</p>
@@ -97,7 +176,7 @@
         {% endfor %}
       </div>
 
-      {% include "blog/pagination.html" with page=posts %}
+      {% include "blog/pagination.html" with page=posts filter_query=filter_query page_numbers=page_numbers %}
     </div>
   </section>
 {% endblock %}
