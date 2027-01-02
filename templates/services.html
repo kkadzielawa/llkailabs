@@ -1,48 +1,53 @@
 {% extends "base.html" %}
 
-{% block title %}AI Engineering & Analytics Services | LLK AI Labs{% endblock %}
-{% block meta_description %}LLK AI Labs offers services for AI engineering, applied AI systems, classical machine learning, analytics strategy, Python, SQL, and BI projects.{% endblock %}
-{% block meta_keywords %}AI engineering services, machine learning consulting, applied AI consulting, analytics consulting, data science services, SQL optimization, Python development{% endblock %}
-{% block og_title %}AI Engineering and Machine Learning Services | LLK AI Labs{% endblock %}
-{% block og_description %}Consulting services for applied AI, AI engineering, classical machine learning, analytics strategy, Python, SQL, and BI systems.{% endblock %}
-{% block twitter_title %}AI Engineering and Machine Learning Services{% endblock %}
-{% block twitter_description %}Consulting services for applied AI, AI engineering, machine learning, and analytics systems.{% endblock %}
+{% block title %}AI Engineering and Infrastructure Buildout Services | LLK AI Labs{% endblock %}
+{% block meta_description %}AI engineering support for company AI buildouts, fine-tuning small open-weight models, infrastructure planning, and private technical consultation.{% endblock %}
+{% block meta_keywords %}AI engineering, company AI buildouts, open-weight model fine-tuning, AI infrastructure, private AI consultation{% endblock %}
+{% block og_title %}AI Engineering and Infrastructure Buildout Services | LLK AI Labs{% endblock %}
+{% block og_description %}Practical support for building AI systems, adapting small models, planning infrastructure, and growing engineering knowledge.{% endblock %}
+{% block twitter_title %}AI Engineering and Infrastructure Buildout Services | LLK AI Labs{% endblock %}
+{% block twitter_description %}Practical support for company AI systems, small-model fine-tuning, infrastructure, and technical consultation.{% endblock %}
 
 {% block content %}
   <section class="page-section">
     <div class="container">
       <div class="page-intro">
         <p class="eyebrow">Services</p>
-        <h1>Applied analytics support for teams that want faster decisions.</h1>
+        <h1>AI Engineering and Infrastructure Buildout Services</h1>
         <p>
-          LLK AI Labs focuses on practical data work: clearer reporting, cleaner pipelines, better BI foundations,
-          and hands-on guidance for teams building analytics capability.
+          LLK AI Labs helps companies move from an AI use case to a working system, adapt models to their needs,
+          plan the infrastructure behind them, and build practical AI engineering knowledge.
         </p>
       </div>
 
-      <div class="card-grid card-grid-three">
+      <div class="card-grid card-grid-two">
         <article class="signal-card">
-          <span class="meta-chip">Consulting</span>
-          <h2>Analytics strategy</h2>
-          <p>Decision support, KPI design, reporting structure, and roadmap guidance grounded in actual business use.</p>
+          <span class="meta-chip">Build</span>
+          <h2>AI buildouts for companies</h2>
+          <p>Scope a company use case, select an appropriate model and system design, and build an AI feature that fits existing workflows and constraints.</p>
         </article>
         <article class="signal-card">
-          <span class="meta-chip">Delivery</span>
-          <h2>Data and BI projects</h2>
-          <p>SQL, Python, dashboards, and analysis workflows built to be useful beyond a one-off presentation.</p>
+          <span class="meta-chip">Model adaptation</span>
+          <h2>Fine-tuning small open-weight models</h2>
+          <p>Evaluate small open-weight models for a company task, prepare suitable training data, and fine-tune and assess a model against the intended use case.</p>
         </article>
         <article class="signal-card">
-          <span class="meta-chip">Enablement</span>
-          <h2>Training and coaching</h2>
-          <p>Courses, workshops, and tailored guidance for teams building confidence in analytics tools and methods.</p>
+          <span class="meta-chip">Infrastructure</span>
+          <h2>AI infrastructure planning</h2>
+          <p>Plan and build the infrastructure around model serving, retrieval, data movement, deployment, monitoring, security, and operating cost.</p>
+        </article>
+        <article class="signal-card">
+          <span class="meta-chip">Consultation</span>
+          <h2>Private AI consultation and learning</h2>
+          <p>One-to-one technical sessions for architecture decisions, implementation questions, and expanding practical AI engineering knowledge.</p>
         </article>
       </div>
       <div class="service-cta summary-panel">
         <div>
-          <h2>Have a project in mind?</h2>
-          <p>Share the problem, your goals, and where your team needs support.</p>
+          <h2>Discuss an AI engineering project</h2>
+          <p>Share the use case, technical constraints, and the kind of support you are looking for.</p>
         </div>
-        <a class="button-primary" href="{% url 'pages:contact' %}#contact">Discuss your project</a>
+        <a class="button-primary" href="{% url 'pages:contact' %}#contact">Start a conversation</a>
       </div>
     </div>
   </section>

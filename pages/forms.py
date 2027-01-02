@@ -8,10 +8,11 @@ class ContactForm(ProtectedFormMixin, forms.Form):
     token_salt = "contact-form"
     SERVICE_CHOICES = [
         ("", "Select a focus area"),
-        ("analytics-consulting", "Analytics consulting"),
-        ("data-bi-project", "Data/BI project"),
-        ("training-course", "Training/course"),
-        ("speaking-other", "Speaking/other"),
+        ("ai-buildouts", "AI buildouts for companies"),
+        ("open-model-finetuning", "Small open-weight model training and fine-tuning"),
+        ("ai-infrastructure", "AI infrastructure planning and buildout"),
+        ("private-consultation", "Private AI consultation and learning"),
+        ("other", "Other AI engineering inquiry"),
     ]
 
     name = forms.CharField(

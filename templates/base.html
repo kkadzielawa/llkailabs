@@ -29,7 +29,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-    <link href="{% static 'css/style.css' %}?v=20261227-learning-paths-1" rel="stylesheet">
+    <link href="{% static 'css/style.css' %}?v=20270102-nav-services-3" rel="stylesheet">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -78,6 +78,7 @@
           <a href="{% url 'pages:learning_paths' %}" class="nav-link{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'learning_paths' or request.resolver_match.namespace == 'blog' and request.resolver_match.url_name == 'learning_series_detail' %} is-active{% endif %}"{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'learning_paths' or request.resolver_match.namespace == 'blog' and request.resolver_match.url_name == 'learning_series_detail' %} aria-current="page"{% endif %}>Learning Paths</a>
           <a href="{% url 'pages:projects' %}" class="nav-link{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'projects' %} is-active{% endif %}"{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'projects' %} aria-current="page"{% endif %}>Projects</a>
           <a href="{% url 'pages:about' %}" class="nav-link{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'about' %} is-active{% endif %}"{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'about' %} aria-current="page"{% endif %}>About</a>
+          <a href="{% url 'pages:services' %}" class="nav-link{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'services' %} is-active{% endif %}"{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'services' %} aria-current="page"{% endif %}>Services</a>
           <a href="{% url 'pages:contact' %}" class="nav-link{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'contact' %} is-active{% endif %}"{% if request.resolver_match.namespace == 'pages' and request.resolver_match.url_name == 'contact' %} aria-current="page"{% endif %}>Contact</a>
           <form class="nav-search" action="{% url 'blog:post_list' %}" method="get" role="search">
             <label class="visually-hidden" for="nav-search-query">Search articles</label>
@@ -115,7 +116,6 @@
         <p class="footer-copy">© {% now "Y" %} LLK AI Labs</p>
         <nav class="footer-more" aria-label="Additional pages">
           <span>More</span>
-          <a href="{% url 'pages:services' %}">Services</a>
           <a href="{% url 'courses:course_list' %}">Courses</a>
         </nav>
         <div class="footer-links">
