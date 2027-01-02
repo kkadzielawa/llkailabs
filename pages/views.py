@@ -164,7 +164,12 @@ def contact(request):
             return render(request, "contact.html", {"form": form}, status=409)
 
         cleaned_data = form.cleaned_data
-        service = cleaned_data.get("service") or "General inquiry"
+        service_value = cleaned_data.get("service")
+        service = (
+            dict(form.fields["service"].choices).get(service_value, "General inquiry")
+            if service_value
+            else "General inquiry"
+        )
         subject = f"LLK AI Labs contact: {cleaned_data['name']} ({service})"
         message = (
             f"Name: {cleaned_data['name']}\n"

@@ -169,6 +169,9 @@ _DISPLAY_MATH_RE = re.compile(
     r"(?s)(?:\\\[.*?\\\]|\\\(.*?\\\)|\\begin\{(equation\*?|align\*?|gather\*?)\}.*?\\end\{\1\}|\$\$.*?\$\$)"
 )
 _INLINE_MATH_RE = re.compile(r"(?<!\\)\$(?!\s).*?(?<!\\)\$")
+_MATH_SOURCE_RE = re.compile(
+    r"\\(?:\(|\[|begin\{(?:equation\*?|align\*?|gather\*?)\})|\$\$"
+)
 
 
 @register.filter(name="article_excerpt")
@@ -199,6 +202,20 @@ def prepare_article_content(value, reserved_ids=()):
     """Sanitize article HTML and add stable anchors for its section headings."""
     cleaned = article_html_cleaner().clean(str(value or ""))
     soup = BeautifulSoup(cleaned, "html.parser")
+
+    # Summernote can save a whole math-bearing paragraph inside an inline code
+    # element when the code style is active during entry. Keep genuine inline
+    # code and fenced code intact, but restore prose paragraphs so MathJax can
+    # process their expressions and the article typography remains readable.
+    for code in soup.find_all("code"):
+        if code.find_parent("pre") is not None or code.parent is None:
+            continue
+        if code.parent.name != "p":
+            continue
+        text = code.get_text(" ", strip=True)
+        if len(text.split()) >= 8 and _MATH_SOURCE_RE.search(text):
+            code.unwrap()
+
     heading_names = {"h2", "h3", "h4", "h5", "h6"}
     used_ids = set(reserved_ids) | {
         tag.get("id")

@@ -34,7 +34,7 @@ class ContactViewTests(TestCase):
 
         response = self.client.get(reverse("pages:services"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Applied analytics support")
+        self.assertContains(response, "AI engineering support for teams building useful systems")
 
         response = self.client.get(reverse("pages:contact"))
         self.assertEqual(response.status_code, 200)
@@ -58,8 +58,8 @@ class ContactViewTests(TestCase):
             data={
                 "name": "Ada Analyst",
                 "email": "ada@example.com",
-                "service": "analytics-consulting",
-                "message": "I would like help scoping an analytics roadmap.",
+                "service": "ai-buildouts",
+                "message": "I would like help planning an AI feature buildout.",
                 "website": "",
                 "form_token": self.contact_token(),
             },
@@ -73,7 +73,7 @@ class ContactViewTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["owner@example.com", "team@example.com"])
         self.assertEqual(mail.outbox[0].reply_to, ["ada@example.com"])
-        self.assertIn("analytics-consulting", mail.outbox[0].subject)
+        self.assertIn("AI buildouts for companies", mail.outbox[0].subject)
 
     def test_contact_form_requires_signed_token(self):
         response = self.client.post(
@@ -148,8 +148,8 @@ class ContactViewTests(TestCase):
                 data={
                     "name": "Ada Analyst",
                     "email": "ada@example.com",
-                    "service": "training-course",
-                    "message": "I want to discuss a private training session for our team.",
+                    "service": "ai-infrastructure",
+                    "message": "I want to discuss infrastructure for an AI system.",
                     "website": "",
                     "form_token": self.contact_token(),
                 },
