@@ -63,9 +63,10 @@ jobs:
       - name: Audit dependencies
         run: |
           pip install pip-audit
-          # Pillow 13.0.0 is the latest PyPI release; the upstream CVE fix is not released yet.
-          # Remove this single-CVE ignore once a fixed Pillow release is available.
-          pip-audit -r requirements.txt --progress-spinner off --ignore-vuln CVE-2026-137940
+          # Pillow 13.0.0 is the latest PyPI release; its upstream CVE fix is not released yet.
+          # GHSA-g75f-g53v-794x requires bleach.linkify(parse_email=True); django-summernote only uses bleach.clean.
+          # Keep this scoped exception while that vulnerable API is absent or upstream publishes a fix.
+          pip-audit -r requirements.txt --progress-spinner off --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-g75f-g53v-794x
 
       - name: Apply migrations
         run: python manage.py migrate --noinput
