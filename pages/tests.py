@@ -34,7 +34,7 @@ class ContactViewTests(TestCase):
 
         response = self.client.get(reverse("pages:services"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "AI engineering support for teams building useful systems")
+        self.assertContains(response, "AI Engineering and Infrastructure Buildout Services")
 
         response = self.client.get(reverse("pages:contact"))
         self.assertEqual(response.status_code, 200)
