@@ -3,6 +3,7 @@ from django.core.paginator import Paginator
 from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 from django.views.decorators.cache import never_cache
 
@@ -106,36 +107,134 @@ def published_series_lessons():
 
 
 def post_list(request):
-    post_queryset = Post.published.select_related("author").prefetch_related(
-        Prefetch(
-            "series_lessons",
-            queryset=published_series_lessons(),
-            to_attr="published_series_lessons",
+    now = timezone.now()
+    categories = list(
+        PostCategory.objects.filter(
+            posts__status=Post.Status.PUBLISHED,
+            posts__publish__lte=now,
+        )
+        .distinct()
+        .order_by("name")
+    )
+    tags = list(
+        PostTag.objects.filter(
+            posts__status=Post.Status.PUBLISHED,
+            posts__publish__lte=now,
+        )
+        .distinct()
+        .order_by("name")
+    )
+    learning_paths = list(
+        LearningSeries.objects.filter(
+            status=LearningSeries.Status.PUBLISHED,
+            lessons__post__status=Post.Status.PUBLISHED,
+            lessons__post__publish__lte=now,
+        )
+        .distinct()
+        .order_by("title")
+    )
+
+    categories_by_id = {str(item.pk): item for item in categories}
+    tags_by_id = {str(item.pk): item for item in tags}
+    paths_by_slug = {item.slug: item for item in learning_paths}
+    query = request.GET.get("q", "").strip()[:120]
+    category = categories_by_id.get(request.GET.get("category", ""))
+    tag = tags_by_id.get(request.GET.get("tag", ""))
+    learning_path = paths_by_slug.get(request.GET.get("learning_path", ""))
+
+    difficulty_choices = dict(Post.Difficulty.choices)
+    difficulty = request.GET.get("difficulty", "")
+    if difficulty not in difficulty_choices:
+        difficulty = ""
+
+    sort_options = (
+        ("newest", "Newest first"),
+        ("oldest", "Oldest first"),
+        ("updated", "Recently updated"),
+    )
+    sort_by = request.GET.get("sort", "newest")
+    if sort_by not in {value for value, _label in sort_options}:
+        sort_by = "newest"
+
+    path_lesson_queryset = LearningSeriesLesson.objects.filter(
+        post__status=Post.Status.PUBLISHED,
+        post__publish__lte=now,
+        series__status=LearningSeries.Status.PUBLISHED,
+    ).select_related("series").only(
+        "id", "post_id", "series_id", "series__title", "series__slug"
+    )
+    post_queryset = (
+        Post.published.only(
+            "id",
+            "title",
+            "slug",
+            "author_id",
+            "author__first_name",
+            "author__last_name",
+            "author__username",
+            "seo_description",
+            "abstract",
+            "difficulty",
+            "body",
+            "publish",
+            "created",
+            "updated",
+        )
+        .select_related("author")
+        .prefetch_related(
+            "categories",
+            "tags",
+            Prefetch(
+                "series_lessons",
+                queryset=path_lesson_queryset,
+                to_attr="published_series_lessons",
+            ),
         )
     )
-    query = request.GET.get("q", "").strip()[:120]
-    try:
-        category = PostCategory.objects.get(pk=int(request.GET.get("category", "")))
-    except (TypeError, ValueError, PostCategory.DoesNotExist):
-        category = None
-    try:
-        tag = PostTag.objects.get(pk=int(request.GET.get("tag", "")))
-    except (TypeError, ValueError, PostTag.DoesNotExist):
-        tag = None
 
     if query:
         post_queryset = post_queryset.filter(
             Q(title__icontains=query)
             | Q(body__icontains=query)
             | Q(seo_description__icontains=query)
+            | Q(abstract__icontains=query)
         )
     if category:
         post_queryset = post_queryset.filter(categories=category)
     if tag:
         post_queryset = post_queryset.filter(tags=tag)
+    if difficulty:
+        post_queryset = post_queryset.filter(difficulty=difficulty)
+    if learning_path:
+        post_queryset = post_queryset.filter(
+            series_lessons__series=learning_path,
+            series_lessons__series__status=LearningSeries.Status.PUBLISHED,
+        )
+    if category or tag or learning_path:
+        post_queryset = post_queryset.distinct()
 
-    categories = PostCategory.objects.order_by("name")
-    paginator = Paginator(post_queryset, 2)
+    if sort_by == "oldest":
+        post_queryset = post_queryset.order_by("publish", "pk")
+    elif sort_by == "updated":
+        post_queryset = post_queryset.order_by("-updated", "-pk")
+    else:
+        post_queryset = post_queryset.order_by("-publish", "-pk")
+
+    filter_params = {}
+    if query:
+        filter_params["q"] = query
+    if category:
+        filter_params["category"] = category.pk
+    if tag:
+        filter_params["tag"] = tag.pk
+    if difficulty:
+        filter_params["difficulty"] = difficulty
+    if learning_path:
+        filter_params["learning_path"] = learning_path.slug
+    if sort_by != "newest":
+        filter_params["sort"] = sort_by
+
+    paginator = Paginator(post_queryset, 12)
     page_number = request.GET.get("page", 1)
     posts = paginator.get_page(page_number)
     return render(
@@ -145,8 +244,20 @@ def post_list(request):
             "posts": posts,
             "query": query,
             "categories": categories,
+            "tags": tags,
+            "learning_paths": learning_paths,
             "selected_category": category,
             "selected_tag": tag,
+            "difficulty_options": Post.Difficulty.choices,
+            "selected_difficulty": difficulty,
+            "selected_learning_path": learning_path,
+            "sort_options": sort_options,
+            "selected_sort": sort_by,
+            "filters_active": bool(filter_params),
+            "filter_query": urlencode(filter_params),
+            "page_numbers": paginator.get_elided_page_range(
+                posts.number, on_each_side=2, on_ends=1
+            ),
         },
     )
 
